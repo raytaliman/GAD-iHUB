@@ -1,5 +1,18 @@
-import { useState, useEffect, useRef } from 'react';
-import { Star, MessageSquare, Heart, Award, Sparkles, Activity, FileText, ArrowRight, Clock } from 'lucide-react';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import {
+  Star,
+  MessageSquare,
+  Heart,
+  Award,
+  Sparkles,
+  Activity,
+  FileText,
+  ArrowRight,
+  Clock,
+  ChevronLeft,
+  ChevronRight,
+  Calendar,
+} from 'lucide-react';
 import { fetchFeedback, fetchFormStructure, distributionForQuestions, fetchAllRegistrations } from '../lib/data';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, ResponsiveContainer } from 'recharts';
 import dostLogo from '../assets/dost_logo.png';
@@ -87,6 +100,11 @@ function TextDetailsModal({ questionLabel, responses, onClose }) {
   );
 }
 
+function formatDate(d) {
+  if (!d) return '–';
+  return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 function SegmentedBar({ distribution }) {
   const [hovered, setHovered] = useState(false);
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
@@ -95,7 +113,7 @@ function SegmentedBar({ distribution }) {
   const counts = distribution && typeof distribution === 'object'
     ? { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, ...distribution }
     : { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-  
+
   let sum = 0;
   let totalVotes = 0;
   for (let i = 1; i <= 5; i++) {
@@ -115,8 +133,8 @@ function SegmentedBar({ distribution }) {
   };
 
   return (
-    <div 
-      className="relative inline-block w-44" 
+    <div
+      className="relative block w-full"
       ref={containerRef}
       onMouseEnter={() => setHovered(true)}
       onMouseMove={handleMouseMove}
@@ -182,6 +200,11 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
   const [pendingCount, setPendingCount] = useState(0);
   const [expectedCount, setExpectedCount] = useState(0);
 
+  // Suggestions state
+  const [suggestionPage, setSuggestionPage] = useState(1);
+  const [isSuggestionPageTransitioning, setIsSuggestionPageTransitioning] = useState(false);
+  const SUGGESTION_PAGE_SIZE = 8;
+
   const filterByPeriod = (records, p, range) => {
     if (range && range.from && range.to) {
       const from = new Date(range.from);
@@ -194,7 +217,7 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
       });
     }
     if (p === 'All') return records;
-    
+
     const now = new Date();
     let from = new Date(now);
     if (p === 'This week') {
@@ -256,7 +279,7 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
           setPendingCount(pending);
           setExpectedCount(filteredRegs.length);
         })
-        .catch(() => {});
+        .catch(() => { });
     }, 10000);
     return () => clearInterval(id);
   }, [period, dateRange]);
@@ -271,63 +294,63 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
   const partsWithTableRows =
     formParts.length > 0
       ? formParts
-          .map((part) => {
-            const dist = distributionForQuestions(list, part.questions);
-            const rows = part.questions.map((q) => {
-              if (q.answer_type === 'text') {
-                const withValue = list.filter((r) => (r[q.key] ?? '').toString().trim() !== '');
-                const responses = withValue.map((r) => ({
-                  text: (r[q.key] ?? '').toString().trim(),
-                  date: r.created_at,
-                }));
-                return {
-                  type: 'text',
-                  label: q.label,
-                  key: q.key,
-                  respondentCount: responses.length,
-                  responses,
-                };
-              }
+        .map((part) => {
+          const dist = distributionForQuestions(list, part.questions);
+          const rows = part.questions.map((q) => {
+            if (q.answer_type === 'text') {
+              const withValue = list.filter((r) => (r[q.key] ?? '').toString().trim() !== '');
+              const responses = withValue.map((r) => ({
+                text: (r[q.key] ?? '').toString().trim(),
+                date: r.created_at,
+              }));
               return {
+                type: 'text',
+                label: q.label,
+                key: q.key,
+                respondentCount: responses.length,
+                responses,
+              };
+            }
+            return {
+              type: 'rating',
+              label: q.label,
+              key: q.key,
+              distribution: dist[q.key] || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+            };
+          });
+          return { part, rows };
+        })
+        .filter((x) => x.rows.length > 0)
+      : [
+        ...(fallbackPart2Questions.length
+          ? (() => {
+            const dist = distributionForQuestions(list, fallbackPart2Questions);
+            return [{
+              part: { key: 'part2', label: 'Facility and Service Evaluation' },
+              rows: fallbackPart2Questions.map((q) => ({
                 type: 'rating',
                 label: q.label,
                 key: q.key,
                 distribution: dist[q.key] || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
-              };
-            });
-            return { part, rows };
-          })
-          .filter((x) => x.rows.length > 0)
-      : [
-          ...(fallbackPart2Questions.length
-            ? (() => {
-                const dist = distributionForQuestions(list, fallbackPart2Questions);
-                return [{
-                  part: { key: 'part2', label: 'Facility and Service Evaluation' },
-                  rows: fallbackPart2Questions.map((q) => ({
-                    type: 'rating',
-                    label: q.label,
-                    key: q.key,
-                    distribution: dist[q.key] || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
-                  })),
-                }];
-              })()
-            : []),
-          ...(fallbackPart3Questions.length
-            ? (() => {
-                const dist = distributionForQuestions(list, fallbackPart3Questions);
-                return [{
-                  part: { key: 'part3', label: 'Staff Evaluation' },
-                  rows: fallbackPart3Questions.map((q) => ({
-                    type: 'rating',
-                    label: q.label,
-                    key: q.key,
-                    distribution: dist[q.key] || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
-                  })),
-                }];
-              })()
-            : []),
-        ].filter((x) => x.rows.length > 0);
+              })),
+            }];
+          })()
+          : []),
+        ...(fallbackPart3Questions.length
+          ? (() => {
+            const dist = distributionForQuestions(list, fallbackPart3Questions);
+            return [{
+              part: { key: 'part3', label: 'Staff Evaluation' },
+              rows: fallbackPart3Questions.map((q) => ({
+                type: 'rating',
+                label: q.label,
+                key: q.key,
+                distribution: dist[q.key] || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+              })),
+            }];
+          })()
+          : []),
+      ].filter((x) => x.rows.length > 0);
 
   const getAverageRating = (dist) => {
     let sum = 0;
@@ -357,12 +380,52 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
     return { label: 'No Ratings', color: 'text-slate-400 bg-slate-50 border-slate-100' };
   };
 
+  // Suggestions derived state
+  const withSuggestions = useMemo(
+    () => (list || []).filter((r) => r.comments && String(r.comments).trim().length > 0),
+    [list]
+  );
+
+  const suggestionRows = useMemo(
+    () =>
+      withSuggestions.map((r) => ({
+        ...r,
+        submittedFormatted: formatDate(r.created_at),
+        dateOfUseFormatted: formatDate(r.date_of_use),
+        officeDisplay:
+          r.office_unit_other && String(r.office_unit_other).trim()
+            ? `${r.office_unit_address || 'Others'} (${r.office_unit_other})`
+            : r.office_unit_address || '–',
+      })),
+    [withSuggestions]
+  );
+
+  const totalSuggestionPages = Math.max(1, Math.ceil(suggestionRows.length / SUGGESTION_PAGE_SIZE));
+  const suggestionPageStart = (suggestionPage - 1) * SUGGESTION_PAGE_SIZE;
+  const pageSuggestionRows = useMemo(
+    () => suggestionRows.slice(suggestionPageStart, suggestionPageStart + SUGGESTION_PAGE_SIZE),
+    [suggestionRows, suggestionPageStart]
+  );
+
+  useEffect(() => {
+    setSuggestionPage(1);
+  }, [suggestionRows.length]);
+
+  const handleSuggestionPageChange = (newPage) => {
+    if (newPage === suggestionPage) return;
+    setIsSuggestionPageTransitioning(true);
+    setTimeout(() => {
+      setSuggestionPage(newPage);
+      setTimeout(() => setIsSuggestionPageTransitioning(false), 50);
+    }, 150);
+  };
+
   // Overall statistics derivation
   const overallStats = (() => {
     let totalRatingsSum = 0;
     let totalRatingsCount = 0;
     let textFeedbackCount = 0;
-    
+
     partsWithTableRows.forEach(({ rows }) => {
       rows.forEach((row) => {
         if (row.type === 'rating') {
@@ -441,7 +504,7 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
           const avg = getAverageRating(row.distribution);
           const ratingDetails = getRatingStatusDetails(avg);
           const totalRatingCount = [1, 2, 3, 4, 5].reduce((s, v) => s + (row.distribution[v] || 0), 0);
-          
+
           const breakdown = [5, 4, 3, 2, 1].map(num => {
             const count = row.distribution[num] || 0;
             const pct = totalRatingCount > 0 ? Math.round((count / totalRatingCount) * 100) : 0;
@@ -498,6 +561,42 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
         </div>
       `;
     }).join('');
+
+    const suggestionsRowsHtml = suggestionRows.length > 0
+      ? suggestionRows.map((r, idx) => `
+        <tr>
+          <td style="padding: 8px; border: 1px solid #cbd5e1; text-align: center;">${idx + 1}</td>
+          <td style="padding: 8px; border: 1px solid #cbd5e1; text-align: center; white-space: nowrap;">${escapeHtml(r.submittedFormatted)}</td>
+          <td style="padding: 8px; border: 1px solid #cbd5e1; text-align: left; color: #1e293b;">${escapeHtml(r.comments)}</td>
+        </tr>
+      `).join('')
+      : `
+        <tr>
+          <td colspan="3" style="padding: 16px; border: 1px solid #cbd5e1; text-align: center; color: #64748b; font-style: italic;">
+            No suggestions or comments recorded for this period.
+          </td>
+        </tr>
+      `;
+
+    const suggestionsHtml = `
+      <div style="margin-top: 24px; page-break-inside: avoid;">
+        <h3 style="font-size: 13px; font-weight: 700; color: #000; margin-bottom: 8px; border-bottom: 2px solid #7030a0; padding-bottom: 4px; text-transform: uppercase;">
+          Visitor Comments &amp; Suggestions for Improvement (${suggestionRows.length})
+        </h3>
+        <table style="width: 100%; border-collapse: collapse; font-size: 11px; font-family: sans-serif;">
+          <thead>
+            <tr style="background-color: #f8fafc;">
+              <th style="padding: 8px; border: 1px solid #cbd5e1; width: 40px; text-align: center;">#</th>
+              <th style="padding: 8px; border: 1px solid #cbd5e1; width: 120px; text-align: center;">Date</th>
+              <th style="padding: 8px; border: 1px solid #cbd5e1; text-align: left;">Comment / Suggestion</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${suggestionsRowsHtml}
+          </tbody>
+        </table>
+      </div>
+    `;
 
     const html = `
       <!DOCTYPE html>
@@ -636,6 +735,8 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
 
         ${tablesHtml}
 
+        ${suggestionsHtml}
+
         <div style="position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-between; font-size: 9px; color: #475569; border-top: 1px solid #cbd5e1; padding-top: 5px; font-family: Arial, sans-serif; background-color: #fff;">
           <span>Generated: ${escapeHtml(generatedAt)}</span>
           <span>Generated by: <a href="https://ihubgad.dost1.ph/" style="color: #475569; text-decoration: none;">https://ihubgad.dost1.ph/</a></span>
@@ -703,7 +804,7 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
 
       {/* Overall KPI Dashboard Ribbon */}
       {!loading && list.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-gradient-to-br from-violet-50/50 to-violet-100/30 border border-violet-100/70 p-4.5 rounded-3xl flex items-center gap-3.5 shadow-sm">
             <div className="p-3 rounded-2xl bg-[#7030a0]/10 text-[#7030a0] shrink-0">
               <Heart size={18} className="fill-[#7030a0]/20" />
@@ -748,15 +849,6 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
             <div className="min-w-0">
               <span className="text-[10px] text-slate-400 font-black uppercase tracking-wider block truncate">Pending Evaluations</span>
               <span className="text-xl font-black text-slate-800 leading-tight block truncate">{pendingCount} <span className="text-[10px] text-slate-400 font-bold">unanswered</span></span>
-            </div>
-          </div>
-          <div className="bg-gradient-to-br from-violet-50/50 to-violet-100/30 border border-violet-100/70 p-4.5 rounded-3xl flex items-center gap-3.5 shadow-sm sm:col-span-2 xl:col-span-1">
-            <div className="p-3 rounded-2xl bg-[#7030a0]/10 text-[#7030a0] shrink-0">
-              <MessageSquare size={18} />
-            </div>
-            <div className="min-w-0">
-              <span className="text-[10px] text-slate-400 font-black uppercase tracking-wider block truncate">Comments &amp; Suggestions</span>
-              <span className="text-xl font-black text-slate-800 leading-tight block truncate">{overallStats.textFeedbackCount} <span className="text-[10px] text-slate-400 font-bold">remarks</span></span>
             </div>
           </div>
         </div>
@@ -862,8 +954,8 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
       {loading ? (
         <div className="py-24 flex flex-col items-center justify-center gap-3">
           <svg className="animate-spin h-6 w-6 text-[#7030a0]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
           </svg>
           <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Loading evaluations…</span>
         </div>
@@ -878,34 +970,33 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
           <div key={part.key} className="space-y-4">
             <div className="px-1">
               <h3 className="font-black text-slate-800 text-base tracking-tight">{part.label}</h3>
-              <p className="text-slate-400 text-xs font-semibold uppercase tracking-wider mt-0.5">Rating scores and text feedback breakdown</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {rows.map((row) => {
                 if (row.type === 'rating') {
                   const avg = getAverageRating(row.distribution);
                   const statusDetails = getRatingStatusDetails(avg);
-                  
+
                   return (
-                    <div key={row.key} className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col justify-between gap-5 relative overflow-hidden group">
+                    <div key={row.key} className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col justify-between gap-4 relative overflow-hidden group">
                       {/* Metric Tag */}
                       <div className="absolute top-0 right-0 h-1.5 w-full bg-[#7030a0]/10 group-hover:bg-[#7030a0]/30 transition-colors" />
-                      
-                      <div className="flex items-start justify-between gap-4">
-                        <span className="text-xs font-bold text-slate-700 leading-relaxed max-w-[75%]">{row.label}</span>
+
+                      <div className="flex items-start justify-between gap-2.5">
+                        <span className="text-xs font-bold text-slate-700 leading-snug">{row.label}</span>
                         <div className="text-right shrink-0">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-violet-50 text-[#7030a0] text-sm font-black tracking-tight border border-violet-100 shadow-sm">
-                            <Star size={13} className="fill-[#7030a0]/10" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl bg-violet-50 text-[#7030a0] text-xs font-black tracking-tight border border-violet-100 shadow-sm">
+                            <Star size={12} className="fill-[#7030a0]/10" />
                             {avg}
                           </span>
                         </div>
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-2 mt-auto pt-1">
                         <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                           <span>Rating Distribution</span>
-                          <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${statusDetails.color}`}>
+                          <span className={`text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0 ${statusDetails.color}`}>
                             {statusDetails.label}
                           </span>
                         </div>
@@ -917,9 +1008,9 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
                   // Text response cards
                   const previewResponses = (row.responses || []).slice(0, 2);
                   return (
-                    <div key={row.key} className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col justify-between gap-4 relative overflow-hidden group md:col-span-2">
+                    <div key={row.key} className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col justify-between gap-4 relative overflow-hidden group col-span-1 sm:col-span-2 lg:col-span-4">
                       <div className="absolute top-0 right-0 h-1.5 w-full bg-[#a855f7]/10 group-hover:bg-[#a855f7]/30 transition-colors" />
-                      
+
                       <div className="flex items-start justify-between gap-4">
                         <div>
                           <span className="text-xs font-bold text-slate-700 leading-relaxed block">{row.label}</span>
@@ -963,6 +1054,121 @@ export default function FacilityAndService({ period, dateRange, onViewChange }) 
             </div>
           </div>
         ))
+      )}
+
+      {/* Suggestions Section */}
+      {!loading && (
+        <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 className="font-black text-slate-800 text-lg tracking-tight">Suggestions for improvement</h3>
+              <p className="text-slate-400 text-xs tracking-wider mt-0.5">Written suggestions and feedback collected from evaluations</p>
+            </div>
+          </div>
+
+          {!suggestionRows.length ? (
+            <div className="h-40 flex flex-col items-center justify-center text-slate-400 text-xs font-semibold gap-2">
+              <MessageSquare size={32} className="text-slate-300" />
+              <span>No suggestions or comments recorded in this period</span>
+            </div>
+          ) : (
+            <>
+              <div className={`transition-opacity duration-300 ${isSuggestionPageTransitioning ? 'opacity-0' : 'opacity-100'}`}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {pageSuggestionRows.map((r, index) => (
+                    <div
+                      key={r.id || index}
+                      className="bg-white hover:bg-violet-50/20 rounded-3xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between gap-3 relative overflow-hidden group animate-fade-in-up"
+                      style={{
+                        animationDelay: `${index * 40}ms`,
+                        animationFillMode: 'both',
+                      }}
+                    >
+                      <div className="absolute top-0 right-0 h-1.5 w-full bg-[#7030a0]/10 group-hover:bg-[#7030a0]/30 transition-colors" />
+
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-violet-50 text-[#7030a0] text-[10px] font-black uppercase tracking-wider border border-violet-100/60">
+                          <Calendar size={12} className="text-[#7030a0]" />
+                          <span>{r.submittedFormatted}</span>
+                        </div>
+                        <MessageSquare size={14} className="text-slate-300 group-hover:text-[#7030a0]/40 transition-colors" />
+                      </div>
+
+                      <div className="flex-1 mt-1">
+                        <p className="text-xs text-slate-700 font-semibold leading-relaxed whitespace-pre-wrap break-words">
+                          {r.comments}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {totalSuggestionPages > 1 && (
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-100 mt-4">
+                  <p className="text-slate-400 text-xs font-semibold">
+                    Showing {suggestionPageStart + 1}–{Math.min(suggestionPageStart + SUGGESTION_PAGE_SIZE, suggestionRows.length)} of {suggestionRows.length} entries
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleSuggestionPageChange(Math.max(1, suggestionPage - 1))}
+                      disabled={suggestionPage <= 1}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none transition-all duration-200"
+                      aria-label="Previous page"
+                    >
+                      <ChevronLeft size={16} />
+                      <span>Previous</span>
+                    </button>
+                    <div className="flex items-center gap-1 mx-1">
+                      {Array.from({ length: totalSuggestionPages }, (_, i) => i + 1)
+                        .filter((p) => {
+                          if (totalSuggestionPages <= 7) return true;
+                          if (p === 1 || p === totalSuggestionPages) return true;
+                          if (Math.abs(p - suggestionPage) <= 1) return true;
+                          return false;
+                        })
+                        .reduce((acc, p, i, arr) => {
+                          if (i > 0 && p - arr[i - 1] > 1) acc.push('…');
+                          acc.push(p);
+                          return acc;
+                        }, [])
+                        .map((p, idx) =>
+                          p === '…' ? (
+                            <span key={`ellipsis-${idx}`} className="px-2 py-1 text-slate-400 text-xs font-bold">
+                              …
+                            </span>
+                          ) : (
+                            <button
+                              key={p}
+                              type="button"
+                              onClick={() => handleSuggestionPageChange(p)}
+                              className={`min-w-[2rem] h-8 px-2.5 rounded-xl text-xs font-bold transition-all duration-200 ${suggestionPage === p
+                                ? 'bg-gradient-to-r from-violet-600 to-[#7030a0] text-white shadow-md shadow-violet-200'
+                                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800'
+                                }`}
+                            >
+                              {p}
+                            </button>
+                          )
+                        )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleSuggestionPageChange(Math.min(totalSuggestionPages, suggestionPage + 1))}
+                      disabled={suggestionPage >= totalSuggestionPages}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none transition-all duration-200"
+                      aria-label="Next page"
+                    >
+                      <span>Next</span>
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
       )}
 
       {textDetailsOpen && (

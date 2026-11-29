@@ -9,9 +9,9 @@ const pathToView = {
   '/registrations': 'demographics',
   '/visitors': 'visitors',
   '/evaluations': 'facility',
-  '/suggestions': 'suggestions',
+  '/suggestions': 'facility',
   '/form-management': 'form-management',
-  '/generate-report': 'generate-report',
+  '/generate-report': 'facility',
   '/users': 'users',
   '/system-logs': 'system-logs'
 };
@@ -21,9 +21,7 @@ const viewToPath = {
   'demographics': '/registrations',
   'visitors': '/visitors',
   'facility': '/evaluations',
-  'suggestions': '/suggestions',
   'form-management': '/form-management',
-  'generate-report': '/generate-report',
   'users': '/users',
   'system-logs': '/system-logs'
 };

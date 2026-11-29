@@ -5,9 +5,7 @@ import Header from './Header';
 import Dashboard from '../pages/Dashboard';
 import RespondentsInfo from '../pages/RespondentsInfo';
 import FacilityAndService from '../pages/FacilityAndService';
-import Suggestions from '../pages/Suggestions';
 import FormManagement from '../pages/FormManagement';
-import GenerateReport from '../pages/GenerateReport';
 import Users from '../pages/Users';
 import SystemLogs from '../pages/SystemLogs';
 import Visitors from '../pages/Visitors';
@@ -49,7 +47,7 @@ function loadActiveView() {
   try {
     const saved = localStorage.getItem(ACTIVE_VIEW_KEY);
     if (saved && typeof saved === 'string') {
-      const validViews = ['overview', 'demographics', 'visitors', 'facility', 'suggestions', 'form-management', 'generate-report', 'users', 'system-logs'];
+      const validViews = ['overview', 'demographics', 'visitors', 'facility', 'form-management', 'users', 'system-logs'];
       if (validViews.includes(saved)) {
         return saved;
       }
@@ -130,12 +128,8 @@ export default function Layout({ activeView, onViewChange, period, onPeriodChang
       <Visitors />
     ) : activeView === 'facility' ? (
       <FacilityAndService period={period} dateRange={dateRange} onViewChange={setActiveView} />
-    ) : activeView === 'suggestions' ? (
-      <Suggestions period={period} dateRange={dateRange} />
     ) : activeView === 'form-management' ? (
       <FormManagement />
-    ) : activeView === 'generate-report' ? (
-      <GenerateReport period={period} dateRange={dateRange} />
     ) : activeView === 'users' ? (
       isAssistant ? restrictedAccessView('User Management') : <Users />
     ) : activeView === 'system-logs' ? (
@@ -158,18 +152,14 @@ export default function Layout({ activeView, onViewChange, period, onPeriodChang
         ? 'Registrations'
         : activeView === 'visitors'
           ? 'Visitors'
-          : activeView === 'suggestions'
-            ? 'Suggestions'
-            : activeView === 'form-management'
-              ? 'Form Management'
-              : activeView === 'generate-report'
-                ? 'Generate report'
-                : activeView === 'users'
-                  ? 'User Management'
-                  : activeView === 'system-logs'
-                    ? 'System Logs'
-                    : undefined;
-  const filterNeededViews = activeView === 'facility' || activeView === 'suggestions' || activeView === 'generate-report';
+          : activeView === 'form-management'
+            ? 'Form Management'
+            : activeView === 'users'
+              ? 'User Management'
+              : activeView === 'system-logs'
+                ? 'System Logs'
+                : undefined;
+  const filterNeededViews = activeView === 'facility';
   const allControlsHiddenViews = activeView === 'demographics' || activeView === 'visitors' || activeView === 'users' || activeView === 'system-logs' || activeView === 'form-management';
   
   const headerSubtitle = filterNeededViews || allControlsHiddenViews ? '' : subtitle;

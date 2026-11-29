@@ -3,9 +3,7 @@ import {
   LayoutDashboard,
   Users,
   Building2,
-  MessageSquare,
   ClipboardList,
-  FileText,
   Settings,
   LogOut,
   UserCircle,
@@ -22,9 +20,7 @@ const navItems = [
   { icon: Users, label: 'Registrations', id: 'demographics' },
   { icon: UserCheck, label: 'Visitors', id: 'visitors' },
   { icon: Building2, label: 'Evaluations', id: 'facility' },
-  { icon: MessageSquare, label: 'Suggestions', id: 'suggestions' },
   { icon: ClipboardList, label: 'Form Management', id: 'form-management' },
-  { icon: FileText, label: 'Generate report', id: 'generate-report' },
 ];
 
 /**
