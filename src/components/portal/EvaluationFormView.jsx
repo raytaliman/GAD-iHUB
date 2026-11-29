@@ -214,6 +214,36 @@ export default function EvaluationFormView({
                                                             );
                                                         })}
                                                     </div>
+                                                ) : q.answerType === 'radio' ? (
+                                                    <div className="space-y-2">
+                                                        {(q.options && q.options.length > 0 ? q.options : ['Option 1', 'Option 2']).map((opt, i) => {
+                                                            const isSelected = formData[q.key] === opt;
+                                                            return (
+                                                                <button
+                                                                    key={i}
+                                                                    type="button"
+                                                                    onClick={() => handleInputChange(q.key, opt)}
+                                                                    className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                                                                        isSelected
+                                                                            ? 'bg-purple-50/70 border-[#7030a0] ring-2 ring-[#7030a0] font-bold'
+                                                                            : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                                                                    }`}
+                                                                >
+                                                                    <div className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                                                                        isSelected ? 'border-[#7030a0] bg-[#7030a0]' : 'border-slate-300'
+                                                                    }`}>
+                                                                        {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                                                                    </div>
+                                                                    <span className="text-xs sm:text-sm font-bold text-slate-800">{opt}</span>
+                                                                    {isSelected && (
+                                                                        <span className="ml-auto w-5 h-5 bg-[#7030a0] text-white rounded-full flex items-center justify-center text-xs">
+                                                                            ✓
+                                                                        </span>
+                                                                    )}
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
                                                 ) : (
                                                     <textarea
                                                         className="w-full p-4 rounded-2xl border border-slate-200 focus:border-[#7030a0] focus:ring-4 focus:ring-violet-100 outline-none transition-all text-xs resize-none h-28 bg-slate-50 focus:bg-white"
