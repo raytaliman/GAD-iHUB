@@ -108,10 +108,9 @@ function ConfirmEditModal({ isOpen, user, editData, onConfirm, onCancel }) {
 }
 
 /**
- * Modal component that displays detailed user information and provides inline editing capabilities.
+ * Modal component for editing user information.
  */
-function ViewDetailsModal({ isOpen, user, onClose, onStatusChange, onEdit, saving }) {
-  const [isEditing, setIsEditing] = useState(false);
+function EditUserModal({ isOpen, user, onClose, onEdit, saving }) {
   const [showConfirmEdit, setShowConfirmEdit] = useState(false);
   const [editData, setEditData] = useState({
     username: '',
@@ -128,14 +127,15 @@ function ViewDetailsModal({ isOpen, user, onClose, onStatusChange, onEdit, savin
         user_level: user.user_level || 'assistant',
         is_active: user.is_active !== undefined ? user.is_active : true,
       });
-      setIsEditing(false);
       setShowConfirmEdit(false);
     }
   }, [user]);
 
   if (!isOpen || !user) return null;
 
-  const handleSave = () => {
+  const handleSave = (e) => {
+    e?.preventDefault();
+    if (!editData.username || !editData.email) return;
     setShowConfirmEdit(true);
   };
 
@@ -146,35 +146,28 @@ function ViewDetailsModal({ isOpen, user, onClose, onStatusChange, onEdit, savin
     }
   };
 
-  const handleCancel = () => {
-    setIsEditing(false);
-    setShowConfirmEdit(false);
-    setEditData({
-      username: user.username || '',
-      email: user.email || '',
-      user_level: user.user_level || 'assistant',
-      is_active: user.is_active !== undefined ? user.is_active : true,
-    });
-  };
-
-  const rowClass = 'flex justify-between items-center gap-4 py-3.5 border-b border-slate-50 last:border-0';
-  const labelClass = 'text-[10px] font-black text-slate-400 uppercase tracking-wider shrink-0 w-28';
-  const valueClass = 'text-xs text-slate-700 font-bold text-right break-all';
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="View user details"
+      aria-label="Edit user info"
     >
       <div
         className="bg-white rounded-3xl shadow-xl max-w-md w-full p-6 border border-slate-100 animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-5">
-          <h3 className="font-black text-slate-800 text-lg tracking-tight">{isEditing ? 'Edit User' : 'User Details'}</h3>
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-violet-50 text-[#7030a0]">
+              <Pencil size={18} />
+            </div>
+            <div>
+              <h3 className="font-black text-slate-800 text-lg tracking-tight">Edit User Info</h3>
+              <p className="text-[11px] font-semibold text-slate-400">Update account credentials and permissions</p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -185,132 +178,84 @@ function ViewDetailsModal({ isOpen, user, onClose, onStatusChange, onEdit, savin
           </button>
         </div>
 
-        <div className="space-y-0 divide-y divide-slate-50">
-          <div className={rowClass}>
-            <span className={labelClass}>User ID</span>
-            <span className="font-mono text-[10px] font-bold text-slate-400 text-right break-all uppercase">{user.id}</span>
+        <form onSubmit={handleSave} className="space-y-4">
+          <div>
+            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1.5">
+              Username
+            </label>
+            <input
+              type="text"
+              value={editData.username}
+              onChange={(e) => setEditData({ ...editData, username: e.target.value })}
+              className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-100 focus:border-[#7030a0] transition-all"
+              placeholder="Username"
+              required
+            />
           </div>
-          <div className={rowClass}>
-            <span className={labelClass}>User Name</span>
-            {isEditing ? (
-              <input
-                type="text"
-                value={editData.username}
-                onChange={(e) => setEditData({ ...editData, username: e.target.value })}
-                className="flex-1 max-w-[200px] border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-100 focus:border-[#7030a0] transition-all"
-                placeholder="Username"
-                required
-              />
-            ) : (
-              <span className={valueClass}>{user.username || '–'}</span>
-            )}
+
+          <div>
+            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1.5">
+              Email Address
+            </label>
+            <input
+              type="email"
+              value={editData.email}
+              onChange={(e) => setEditData({ ...editData, email: e.target.value })}
+              className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-100 focus:border-[#7030a0] transition-all"
+              placeholder="Email address"
+              required
+            />
           </div>
-          <div className={rowClass}>
-            <span className={labelClass}>Email</span>
-            {isEditing ? (
-              <input
-                type="email"
-                value={editData.email}
-                onChange={(e) => setEditData({ ...editData, email: e.target.value })}
-                className="flex-1 max-w-[200px] border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-100 focus:border-[#7030a0] transition-all"
-                placeholder="Email"
-                required
-              />
-            ) : (
-              <span className={valueClass}>{user.email || '–'}</span>
-            )}
-          </div>
-          <div className={rowClass}>
-            <span className={labelClass}>Date Created</span>
-            <span className={valueClass}>
-              {user.created_at
-                ? new Date(user.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
-                : '–'}
-            </span>
-          </div>
-          <div className={rowClass}>
-            <span className={labelClass}>User Level</span>
-            {isEditing ? (
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1.5">
+                User Level
+              </label>
               <select
                 value={editData.user_level}
                 onChange={(e) => setEditData({ ...editData, user_level: e.target.value })}
-                className="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-100 focus:border-[#7030a0] transition-all"
+                className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-100 focus:border-[#7030a0] transition-all"
               >
                 <option value="assistant">Assistant</option>
                 <option value="admin">Admin</option>
               </select>
-            ) : (
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-violet-50 text-[#7030a0] border border-violet-100/50">
-                {user.user_level || 'assistant'}
-              </span>
-            )}
-          </div>
-          <div className={rowClass}>
-            <span className={labelClass}>Status</span>
-            {isEditing ? (
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1.5">
+                Status
+              </label>
               <select
                 value={editData.is_active ? 'active' : 'inactive'}
                 onChange={(e) => setEditData({ ...editData, is_active: e.target.value === 'active' })}
-                className="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-100 focus:border-[#7030a0] transition-all"
+                className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-100 focus:border-[#7030a0] transition-all"
               >
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
               </select>
-            ) : (
-              <span
-                className={`inline-block px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
-                  user.is_active
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-100/50'
-                    : 'bg-rose-50 text-rose-700 border border-rose-100/50'
-                }`}
-              >
-                {user.is_active ? 'Active' : 'Inactive'}
-              </span>
-            )}
+            </div>
           </div>
-        </div>
 
-        <div className="mt-6 pt-4 flex justify-end gap-2.5 border-t border-slate-50">
-          {isEditing ? (
-            <>
-              <button
-                type="button"
-                onClick={handleCancel}
-                disabled={saving}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 transition-all text-xs font-bold disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={saving || !editData.username || !editData.email}
-                className="px-4 py-2 rounded-xl text-white text-xs font-bold bg-[#7030a0] hover:bg-[#5b2783] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-              >
-                <Save size={14} />
-                {saving ? 'Saving...' : 'Save'}
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 transition-all text-xs font-bold"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsEditing(true)}
-                className="px-4 py-2 rounded-xl text-white text-xs font-bold bg-[#7030a0] hover:bg-[#5b2783] transition-all flex items-center gap-2 active:scale-95"
-              >
-                <Pencil size={14} />
-                Edit
-              </button>
-            </>
-          )}
-        </div>
+          <div className="mt-6 pt-4 flex justify-end gap-2.5 border-t border-slate-50">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 transition-all text-xs font-bold disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving || !editData.username || !editData.email}
+              className="px-4 py-2 rounded-xl text-white text-xs font-bold bg-[#7030a0] hover:bg-[#5b2783] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 active:scale-95 shadow-md shadow-purple-900/10"
+            >
+              <Save size={14} />
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
       </div>
       <ConfirmEditModal
         isOpen={showConfirmEdit}
@@ -618,7 +563,7 @@ export default function Users() {
   const [error, setError] = useState(null);
   const [users, setUsers] = useState([]);
   const [statusChangeModal, setStatusChangeModal] = useState(null);
-  const [viewDetailsModal, setViewDetailsModal] = useState(null);
+  const [editUserModal, setEditUserModal] = useState(null);
   const [addUserModalOpen, setAddUserModalOpen] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -710,10 +655,6 @@ export default function Users() {
     });
   };
 
-  const handleViewDetails = (user) => {
-    setViewDetailsModal(user);
-  };
-
   const handleStatusChange = (user) => {
     const newStatus = !user.is_active;
     setStatusChangeModal({ user, newStatus });
@@ -776,7 +717,7 @@ export default function Users() {
         )
       );
       addLog({ action: 'edit', target: 'User', details: `User ${editData.username} (${userId})` });
-      setViewDetailsModal(null);
+      setEditUserModal(null);
       return;
     }
 
@@ -811,7 +752,7 @@ export default function Users() {
         addLog({ action: 'edit', target: 'User', details: `User ${editData.username} (${userId})` });
         await loadUsers();
       }
-      setViewDetailsModal(null);
+      setEditUserModal(null);
     } catch (e) {
       console.error('Error editing user:', e);
       // On error, still update local state for placeholder data
@@ -828,7 +769,7 @@ export default function Users() {
             : u
         )
       );
-      setViewDetailsModal(null);
+      setEditUserModal(null);
     } finally {
       setUpdating(false);
     }
@@ -939,13 +880,12 @@ export default function Users() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left bg-slate-50/50 text-slate-400 border-b border-slate-100 text-[10px] font-black uppercase tracking-wider">
-                  <th className="py-3.5 px-4 font-semibold">User ID</th>
                   <th className="py-3.5 px-4 font-semibold">User Name</th>
                   <th className="py-3.5 px-4 font-semibold">Email</th>
                   <th className="py-3.5 px-4 font-semibold">Date Created</th>
                   <th className="py-3.5 px-4 font-semibold">User Level</th>
                   <th className="py-3.5 px-4 font-semibold">Status</th>
-                  <th className="py-3.5 px-4 font-semibold">Action</th>
+                  <th className="py-3.5 px-4 font-semibold text-center">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -958,7 +898,6 @@ export default function Users() {
                       animationFillMode: 'both',
                     }}
                   >
-                    <td className="py-3 px-4 font-mono text-slate-400 text-[10px] uppercase font-bold">{user.id}</td>
                     <td className="py-3 px-4 font-bold text-slate-800 text-xs">{user.username || '–'}</td>
                     <td className="py-3 px-4 text-slate-600 font-semibold text-xs">{user.email || '–'}</td>
                     <td className="py-3 px-4 text-slate-500 font-medium text-xs whitespace-nowrap">{formatDate(user.created_at)}</td>
@@ -984,13 +923,15 @@ export default function Users() {
                         {user.is_active ? 'Active' : 'Inactive'}
                       </span>
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 text-center">
                       <button
                         type="button"
-                        onClick={() => handleViewDetails(user)}
-                        className="px-3.5 py-1.5 rounded-xl bg-violet-50 text-[#7030a0] text-[11px] font-bold hover:bg-violet-100/80 active:scale-95 transition-all duration-200"
+                        onClick={() => setEditUserModal(user)}
+                        title="Edit user info"
+                        aria-label={`Edit ${user.username || 'user'}`}
+                        className="p-2 rounded-xl text-slate-400 hover:text-[#7030a0] hover:bg-violet-50 border border-transparent hover:border-violet-100 active:scale-95 transition-all duration-200 inline-flex items-center justify-center group"
                       >
-                        View Details
+                        <Pencil size={15} className="group-hover:scale-110 transition-transform" />
                       </button>
                     </td>
                   </tr>
@@ -1008,11 +949,10 @@ export default function Users() {
         onSubmit={handleAddUser}
         saving={saving}
       />
-      <ViewDetailsModal
-        isOpen={!!viewDetailsModal}
-        user={viewDetailsModal}
-        onClose={() => setViewDetailsModal(null)}
-        onStatusChange={handleStatusChange}
+      <EditUserModal
+        isOpen={!!editUserModal}
+        user={editUserModal}
+        onClose={() => setEditUserModal(null)}
         onEdit={handleEditUser}
         saving={updating}
       />

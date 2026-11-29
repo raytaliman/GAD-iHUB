@@ -212,8 +212,8 @@ export default function Sidebar({ activeView, onViewChange, onNavigateToUsers, o
 
   const userLevel = (currentUser?.userLevel || currentUser?.user_level || 'assistant').toLowerCase();
   const isAdmin = userLevel === 'admin';
+  const roleLabel = isAdmin ? 'Administrator' : 'Assistant';
   const displayName = currentUser?.fullName || currentUser?.username || currentUser?.email || 'User';
-  const displayEmail = currentUser?.email || '';
   const initial = (displayName.trim()[0] || 'U').toUpperCase();
 
   /**
@@ -304,20 +304,11 @@ export default function Sidebar({ activeView, onViewChange, onNavigateToUsers, o
               {initial}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 justify-between">
-                <span className="text-xs font-black text-white truncate max-w-[100px]" title={displayName}>
-                  {displayName}
-                </span>
-                <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full border shrink-0 ${
-                  isAdmin 
-                    ? 'bg-amber-400/20 text-amber-300 border-amber-400/40 shadow-[0_0_8px_rgba(251,191,36,0.15)]' 
-                    : 'bg-sky-400/20 text-sky-300 border-sky-400/40 shadow-[0_0_8px_rgba(56,189,248,0.15)]'
-                }`}>
-                  {isAdmin ? 'Admin' : 'Assistant'}
-                </span>
+              <div className="text-xs font-black text-white truncate" title={displayName}>
+                {displayName}
               </div>
-              <p className="text-[10px] text-violet-200/70 truncate font-medium mt-0.5" title={displayEmail || displayName}>
-                {displayEmail || (isAdmin ? 'System Administrator' : 'Staff Assistant')}
+              <p className="text-[11px] text-violet-200/75 truncate font-medium capitalize mt-0.5" title={roleLabel}>
+                {roleLabel}
               </p>
             </div>
           </div>
