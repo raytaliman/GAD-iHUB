@@ -1,5 +1,16 @@
+-- ==============================================================================
+-- ⚠️ CAUTION: FULL INITIAL RESET SCRIPT ONLY
+-- ==============================================================================
+-- DO NOT RUN THIS SCRIPT ON AN EXISTING DATABASE WITH PRODUCTION / VISITOR DATA!
+-- This script contains 'DROP TABLE IF EXISTS ... CASCADE', which will permanently
+-- wipe all registrations, evaluations, and user accounts.
+--
+-- FOR INCREMENTAL / SAFE DATABASE UPDATES WITHOUT WIPING DATA, RUN:
+--   -> database/migrations/03_update_all_incremental_safe.sql
+-- ==============================================================================
+
 -- CSF iHub Unified Database Setup
--- This script initializes the entire database schema, including tables, 
+-- This script initializes the entire database schema from scratch, including tables, 
 -- policies, metadata, and initial seed data.
 
 -- 0. Cleanup
