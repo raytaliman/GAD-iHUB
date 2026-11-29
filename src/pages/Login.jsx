@@ -37,13 +37,16 @@ export default function Login({ onLogin }) {
     } else if (authSuccess === 'true') {
       const emailParam = params.get('email');
       const fullNameParam = params.get('fullName');
+      const usernameParam = params.get('username');
       const userIdParam = params.get('userId');
       const userLevelParam = params.get('userLevel') || 'admin';
       const tokenParam = params.get('token');
 
+      const resolvedUsername = usernameParam || fullNameParam || (emailParam ? emailParam.split('@')[0] : 'User');
       const userData = {
         email: emailParam,
-        fullName: fullNameParam || emailParam,
+        fullName: fullNameParam || resolvedUsername,
+        username: resolvedUsername,
         userId: userIdParam,
         userLevel: userLevelParam,
         token: tokenParam,
@@ -51,7 +54,7 @@ export default function Login({ onLogin }) {
       };
 
       localStorage.setItem('csf-auth', JSON.stringify(userData));
-      toast.success(`Welcome, ${fullNameParam || emailParam}!`, { position: 'top-center' });
+      toast.success(`Welcome, ${userData.fullName || userData.username}!`, { position: 'top-center' });
       window.history.replaceState(null, '', '/dashboard');
       if (onLogin) {
         onLogin(userData);
@@ -67,8 +70,16 @@ export default function Login({ onLogin }) {
     try {
       if (!supabase) {
         if (email === 'admin@example.com' && password === 'admin123') {
-          localStorage.setItem('csf-auth', JSON.stringify({ email, loggedIn: true }));
-          onLogin();
+          const mockUser = {
+            email,
+            userId: 'admin-mock-id',
+            username: 'Administrator',
+            fullName: 'Administrator',
+            userLevel: 'admin',
+            loggedIn: true,
+          };
+          localStorage.setItem('csf-auth', JSON.stringify(mockUser));
+          if (onLogin) onLogin(mockUser);
           return;
         }
         throw new Error('Database is not configured. Use admin@example.com / admin123');
@@ -76,7 +87,7 @@ export default function Login({ onLogin }) {
 
       const { data: users, error: fetchError } = await supabase
         .from('users')
-        .select('id, email, password_hash, is_active, user_level')
+        .select('id, username, email, password_hash, is_active, user_level')
         .eq('email', email.toLowerCase().trim())
         .limit(1);
 
@@ -102,14 +113,22 @@ export default function Login({ onLogin }) {
         throw new Error('Invalid email or password.');
       }
 
-      localStorage.setItem('csf-auth', JSON.stringify({
+      const resolvedUsername = user.username || (user.email ? user.email.split('@')[0] : 'User');
+      const resolvedUserLevel = user.user_level || 'assistant';
+      const userData = {
         email: user.email,
         userId: user.id,
-        userLevel: user.user_level,
+        username: resolvedUsername,
+        fullName: user.username || user.email,
+        userLevel: resolvedUserLevel,
         loggedIn: true,
-      }));
+      };
 
-      onLogin();
+      localStorage.setItem('csf-auth', JSON.stringify(userData));
+
+      if (onLogin) {
+        onLogin(userData);
+      }
     } catch (err) {
       setError(err?.message || 'Login failed. Please try again.');
     } finally {

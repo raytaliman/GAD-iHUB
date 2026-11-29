@@ -125,22 +125,45 @@ export default function ServicesOfferedSection({ onSelectService }) {
         <section
             id="services"
             ref={sectionRef}
-            className="w-full bg-white py-16 sm:py-20 lg:py-24 px-4 relative border-t border-slate-100 select-none overflow-hidden"
+            className="w-full bg-white pb-14 sm:pb-18 md:pb-22 lg:pb-24 relative select-none overflow-hidden"
         >
+            {/* PURPLE WAVE OVERLAY AT THE TOP OF SERVICES SECTION */}
+            <div className="w-full overflow-hidden leading-none pointer-events-none -mt-[1px]">
+                <svg
+                    className="relative block w-full h-[45px] sm:h-[65px] md:h-[90px] lg:h-[115px]"
+                    viewBox="0 0 1440 140"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    preserveAspectRatio="none"
+                >
+                    {/* Layer 1: Translucent Purple Wave for Depth */}
+                    <path
+                        d="M0,0 L1440,0 L1440,55 C1300,110 1140,40 980,90 C820,140 660,45 500,95 C340,145 180,60 0,100 Z"
+                        fill="#7030a0"
+                        fillOpacity="0.25"
+                    />
+                    {/* Layer 2: Front Solid Purple Wave */}
+                    <path
+                        d="M0,0 L1440,0 L1440,35 C1280,90 1100,25 940,70 C780,115 620,30 460,75 C300,120 150,35 0,65 Z"
+                        fill="#7030a0"
+                    />
+                </svg>
+            </div>
+
             {/* EXACT SAME WIDTH & PADDING STRUCTURE AS HERO CONTAINER */}
             <div
-                className={`relative z-10 w-full max-w-[1560px] 2xl:max-w-[1720px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 transition-all duration-700 ease-out ${
+                className={`relative z-10 w-full max-w-[1560px] 2xl:max-w-[1720px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 pt-8 sm:pt-12 md:pt-16 transition-all duration-700 ease-out ${
                     hasScrolledIntoView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
                 }`}
             >
                 {/* SECTION HEADER */}
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-12">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-8 md:mb-12">
                     <div>
-                        <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-black text-[#7030a0] uppercase tracking-wider mb-2">
-                            <Sparkles size={16} />
+                        <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-black text-[#7030a0] uppercase tracking-wider mb-1.5 sm:mb-2">
+                            <Sparkles size={15} className="shrink-0 text-[#7030a0]" />
                             <span>DOST-1 Innovation Hub Facilities</span>
                         </div>
-                        <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 leading-tight">
+                        <h2 className="text-xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 leading-tight">
                             SERVICES OFFERED <span className="text-[#7030a0]">&amp; CARE STATIONS</span>
                         </h2>
                     </div>
@@ -150,10 +173,10 @@ export default function ServicesOfferedSection({ onSelectService }) {
                 </div>
 
                 {/* 2-COLUMN MAIN CONTENT: LEFT CARDS STACK + RIGHT PHOTO SHOWCASE */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-10 items-stretch">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-8 xl:gap-10 items-stretch">
                     
-                    {/* LEFT COLUMN: 3 CARDS (TOP: LIGHT / 2ND: LIGHT PURPLE / 3RD: DARK PURPLE) */}
-                    <div className="lg:col-span-5 xl:col-span-5 flex flex-col justify-between gap-4 sm:gap-4.5">
+                    {/* LEFT COLUMN: 3 RESPONSIVE STACKED CARDS */}
+                    <div className="lg:col-span-5 xl:col-span-5 flex flex-col justify-between gap-3.5 sm:gap-4 md:gap-4.5">
                         {STATIONS.map((station, idx) => {
                             const isSelected = selectedIdx === idx;
                             const IconComponent = station.icon;
@@ -162,27 +185,27 @@ export default function ServicesOfferedSection({ onSelectService }) {
                                 <div
                                     key={station.id}
                                     onClick={() => handleSelectStation(idx)}
-                                    className={`group cursor-pointer rounded-3xl p-5 sm:p-6 border transition-all duration-300 relative flex items-center gap-4 sm:gap-6 min-h-[135px] sm:min-h-[145px] ${station.cardBg} ${station.borderClass} ${
+                                    className={`group cursor-pointer rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 md:p-6 border transition-all duration-300 relative flex items-center gap-3.5 sm:gap-5 md:gap-6 min-h-[110px] sm:min-h-[130px] md:min-h-[140px] ${station.cardBg} ${station.borderClass} ${
                                         isSelected
-                                            ? `${station.activeRing} shadow-xl scale-[1.015] -translate-y-0.5`
+                                            ? `${station.activeRing} shadow-xl scale-[1.01] -translate-y-0.5`
                                             : 'opacity-92 hover:opacity-100 shadow-xs hover:shadow-md'
                                     }`}
                                 >
-                                    {/* Left: Station Icon Inside a Crisp White Square */}
-                                    <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-white flex items-center justify-center shrink-0 shadow-sm transition-transform duration-300 group-hover:scale-105">
-                                        <IconComponent size={36} className={station.iconColor} />
+                                    {/* Left: Station Icon Inside a Responsive White Rounded Square */}
+                                    <div className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-xl sm:rounded-2xl md:rounded-3xl bg-white flex items-center justify-center shrink-0 shadow-sm transition-transform duration-300 group-hover:scale-105">
+                                        <IconComponent className={`w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 shrink-0 ${station.iconColor}`} />
                                     </div>
 
-                                    {/* Middle: Station Title & Description Only */}
+                                    {/* Middle: Station Title & Description */}
                                     <div className="flex-1 min-w-0">
                                         <h3
-                                            className={`text-base sm:text-lg font-black tracking-tight leading-snug ${station.textColor}`}
+                                            className={`text-sm sm:text-base md:text-lg font-black tracking-tight leading-snug ${station.textColor}`}
                                         >
                                             {station.title}
                                         </h3>
 
                                         <p
-                                            className={`text-xs sm:text-[13px] font-medium leading-relaxed mt-1.5 ${station.descColor}`}
+                                            className={`text-xs sm:text-[13px] md:text-sm font-medium leading-relaxed mt-1 sm:mt-1.5 line-clamp-3 sm:line-clamp-none ${station.descColor}`}
                                         >
                                             {station.desc}
                                         </p>
@@ -192,9 +215,9 @@ export default function ServicesOfferedSection({ onSelectService }) {
                         })}
                     </div>
 
-                    {/* RIGHT COLUMN: LARGE PHOTO WITH FADING PURPLE OVERLAY */}
+                    {/* RIGHT COLUMN: RESPONSIVE LARGE PHOTO WITH FADING PURPLE OVERLAY */}
                     <div className="lg:col-span-7 xl:col-span-7 flex">
-                        <div className="w-full relative rounded-3xl overflow-hidden shadow-xl border border-slate-200/80 bg-slate-900 flex flex-col justify-end min-h-[460px] sm:min-h-[520px] lg:min-h-[500px] group">
+                        <div className="w-full relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl border border-slate-200/80 bg-slate-900 flex flex-col justify-end min-h-[380px] sm:min-h-[460px] md:min-h-[500px] lg:min-h-[520px] group">
                             
                             {/* Station Background Photo */}
                             <img
@@ -204,23 +227,28 @@ export default function ServicesOfferedSection({ onSelectService }) {
                                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                             />
 
-                            {/* Bottom Fading Purple Overlay (Seamless Gradient Up To Transparent) */}
-                            <div className="relative z-10 w-full bg-gradient-to-t from-[#451464] via-[#451464]/90 to-transparent pt-32 pb-8 px-6 sm:px-10">
-                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-5 sm:gap-2">
+                            {/* Bottom Fading Purple Overlay */}
+                            <div className="relative z-10 w-full bg-gradient-to-t from-[#451464] via-[#451464]/90 to-transparent pt-20 sm:pt-28 md:pt-32 pb-5 sm:pb-7 md:pb-8 px-4 sm:px-6 md:px-10">
+                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-2">
                                     {activeStation.features.map((feat, idx) => (
                                         <React.Fragment key={idx}>
-                                            <div className="flex-1 flex flex-col items-start px-1 sm:px-3">
-                                                <h5 className="text-sm sm:text-base font-black text-white leading-snug drop-shadow-md">
+                                            <div className="flex-1 flex flex-col items-start px-1 sm:px-2 md:px-3">
+                                                <h5 className="text-xs sm:text-sm md:text-base font-black text-white leading-snug drop-shadow-md">
                                                     {feat.title}
                                                 </h5>
-                                                <p className="text-xs sm:text-[13px] text-purple-100/95 leading-relaxed font-medium mt-1.5 drop-shadow-xs">
+                                                <p className="text-[11px] sm:text-xs md:text-[13px] text-purple-100/95 leading-relaxed font-medium mt-1 drop-shadow-xs">
                                                     {feat.desc}
                                                 </p>
                                             </div>
+
+                                            {/* Divider: horizontal line on mobile, vertical "|" on tablet & desktop */}
                                             {idx < activeStation.features.length - 1 && (
-                                                <span className="hidden sm:inline-block text-white/40 text-2xl font-light select-none px-3 self-center">
-                                                    |
-                                                </span>
+                                                <>
+                                                    <div className="block sm:hidden w-full h-[1px] bg-white/15 my-1" />
+                                                    <span className="hidden sm:inline-block text-white/40 text-xl md:text-2xl font-light select-none px-2 md:px-3 self-center">
+                                                        |
+                                                    </span>
+                                                </>
                                             )}
                                         </React.Fragment>
                                     ))}

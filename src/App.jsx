@@ -29,7 +29,7 @@ const viewToPath = {
 };
 
 export default function App() {
-  const { isAuthenticated, login, logout } = useAuth();
+  const { isAuthenticated, user, login, logout } = useAuth();
   const [period, setPeriod] = useState('This month');
   const [dateRange, setDateRange] = useState(() => {
     const now = new Date();
@@ -41,6 +41,9 @@ export default function App() {
   });
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
 
+  const userLevel = (user?.userLevel || user?.user_level || '').toLowerCase();
+  const isAssistant = userLevel === 'assistant';
+
   // Sync state with browser navigation
   useEffect(() => {
     const handlePopState = () => {
@@ -50,15 +53,31 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Handle path redirections based on auth status
+  // Handle path redirections based on auth status and role permissions
   useEffect(() => {
     const validAdminPaths = Object.keys(pathToView);
     const publicPaths = ['/', '/feedback', '/registration'];
     const authPaths = ['/admin', '/login'];
 
     if (isAuthenticated) {
+      // Role-based route guard: Assistants cannot access /users or /system-logs
+      if (isAssistant && (currentPath === '/users' || currentPath === '/system-logs')) {
+        let savedView = localStorage.getItem('csf-dashboard-active-view') || 'overview';
+        if (savedView === 'users' || savedView === 'system-logs') {
+          savedView = 'overview';
+          localStorage.setItem('csf-dashboard-active-view', 'overview');
+        }
+        window.history.replaceState({}, '', '/dashboard');
+        setCurrentPath('/dashboard');
+        return;
+      }
+
       if (authPaths.includes(currentPath) || !([...validAdminPaths, ...publicPaths].includes(currentPath))) {
-        const savedView = localStorage.getItem('csf-dashboard-active-view') || 'overview';
+        let savedView = localStorage.getItem('csf-dashboard-active-view') || 'overview';
+        if (isAssistant && (savedView === 'users' || savedView === 'system-logs')) {
+          savedView = 'overview';
+          localStorage.setItem('csf-dashboard-active-view', 'overview');
+        }
         const path = viewToPath[savedView] || '/dashboard';
         window.history.pushState({}, '', path);
         setCurrentPath(path);
@@ -69,7 +88,7 @@ export default function App() {
         setCurrentPath('/');
       }
     }
-  }, [isAuthenticated, currentPath]);
+  }, [isAuthenticated, isAssistant, currentPath]);
 
   const handlePeriodChange = (p) => {
     setPeriod(p);
@@ -78,13 +97,21 @@ export default function App() {
 
   const handleLogin = (userData) => {
     login(userData);
-    const savedView = localStorage.getItem('csf-dashboard-active-view') || 'overview';
+    const resolvedRole = (userData?.userLevel || userData?.user_level || '').toLowerCase();
+    let savedView = localStorage.getItem('csf-dashboard-active-view') || 'overview';
+    if (resolvedRole === 'assistant' && (savedView === 'users' || savedView === 'system-logs')) {
+      savedView = 'overview';
+      localStorage.setItem('csf-dashboard-active-view', 'overview');
+    }
     const path = viewToPath[savedView] || '/dashboard';
     window.history.pushState({}, '', path);
     setCurrentPath(path);
   };
 
   const handleViewChange = (view) => {
+    if (isAssistant && (view === 'users' || view === 'system-logs')) {
+      return;
+    }
     const path = viewToPath[view] || '/dashboard';
     if (window.location.pathname !== path) {
       window.history.pushState({}, '', path);
@@ -100,7 +127,10 @@ export default function App() {
     return <Login onLogin={handleLogin} />;
   }
 
-  const activeView = pathToView[currentPath] || 'overview';
+  let activeView = pathToView[currentPath] || 'overview';
+  if (isAssistant && (activeView === 'users' || activeView === 'system-logs')) {
+    activeView = 'overview';
+  }
 
   return (
     <Layout
@@ -112,6 +142,7 @@ export default function App() {
       onDateRangeChange={setDateRange}
       subtitle="DOST Ilocos Region – Innovation Hub for GAD"
       onLogout={logout}
+      user={user}
     />
   );
 }

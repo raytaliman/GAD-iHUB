@@ -528,7 +528,7 @@ export default function LandingPage() {
             />
 
             {/* SCREEN 1: HERO & VISITOR VERIFICATION WITH SOLID PURPLE BACKGROUND & FLOATING DECORATIONS */}
-            <section id="hero" className="min-h-screen w-full flex flex-col justify-center items-center pt-24 sm:pt-28 pb-8 sm:pb-12 px-4 relative bg-[#7030a0] overflow-hidden select-none">
+            <section id="hero" className="min-h-screen lg:h-screen w-full flex flex-col justify-center items-center pt-20 sm:pt-24 lg:pt-16 pb-0 px-4 relative bg-[#7030a0] overflow-hidden select-none">
                 {/* Dynamic Ambient Floating Decorative Elements (Lighter & Brighter Constellation) */}
                 {/* Top Left Quadrant */}
                 <div className="absolute top-6 left-8 text-white/40 pointer-events-none animate-float hidden xs:block">
@@ -637,7 +637,7 @@ export default function LandingPage() {
 
                 {/* 2-COLUMN SPLIT HERO CONTAINER (FILLS SPACE ON DESKTOP & FLUID ON MOBILE) */}
                 <div
-                    className={`relative z-10 w-full max-w-[1560px] 2xl:max-w-[1720px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 xl:gap-16 2xl:gap-20 items-center my-auto transition-all duration-700 ease-out ${heroMounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
+                    className={`relative z-10 w-full max-w-[1560px] 2xl:max-w-[1720px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 xl:gap-16 2xl:gap-20 items-center my-auto transition-all duration-700 ease-out ${heroMounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
                         }`}
                 >
                     {/* LEFT COLUMN: HERO HEADLINE, VALUE PROPOSITION, CTA BUTTONS */}

@@ -56,7 +56,8 @@ export function createSessionToken(user) {
       userId: user.id,
       email: user.email,
       fullName: user.fullName || user.full_name || user.username || user.email,
-      userLevel: user.userLevel || user.user_level || 'admin',
+      username: user.username || user.fullName || (user.email ? user.email.split('@')[0] : ''),
+      userLevel: user.userLevel || user.user_level || 'assistant',
       exp: Date.now() + TOKEN_TTL_MS,
     }),
     'utf8'
@@ -304,6 +305,7 @@ router.get('/microsoft/callback', async (req, res) => {
       auth_success: 'true',
       email: sessionUser.email,
       fullName: sessionUser.fullName,
+      username: sessionUser.username,
       userId: String(sessionUser.id),
       userLevel: sessionUser.userLevel,
       token,
@@ -332,6 +334,7 @@ router.get('/verify', (req, res) => {
       id: decoded.userId,
       email: decoded.email,
       fullName: decoded.fullName,
+      username: decoded.username || (decoded.email ? decoded.email.split('@')[0] : ''),
       userLevel: decoded.userLevel,
     },
   });

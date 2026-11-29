@@ -100,9 +100,10 @@ function LogoutConfirmModal({ isOpen, onClose, onConfirm }) {
  * @param {Function} props.onClose - Callback to close the modal.
  * @param {Function} props.onNavigateToUsers - Callback to switch view to User Management.
  * @param {Function} props.onNavigateToSystemLogs - Callback to switch view to System Logs.
+ * @param {boolean} props.isAdmin - Whether the user has admin role.
  */
-function SettingsModal({ isOpen, onClose, onNavigateToUsers, onNavigateToSystemLogs }) {
-  if (!isOpen) return null;
+function SettingsModal({ isOpen, onClose, onNavigateToUsers, onNavigateToSystemLogs, isAdmin = true }) {
+  if (!isOpen || !isAdmin) return null;
 
   const handleUsersClick = () => {
     onClose();
@@ -185,9 +186,35 @@ import logo from '../assets/logo.png';
  * @param {Function} props.onNavigateToSystemLogs - Callback to navigate specifically to the System Logs page.
  * @param {Function} props.onLogout - Callback to initiate logout process.
  */
-export default function Sidebar({ activeView, onViewChange, onNavigateToUsers, onNavigateToSystemLogs, onLogout }) {
+export default function Sidebar({ activeView, onViewChange, onNavigateToUsers, onNavigateToSystemLogs, onLogout, user: propUser }) {
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+
+  const [currentUser, setCurrentUser] = useState(() => {
+    if (propUser) return propUser;
+    try {
+      const raw = localStorage.getItem('csf-auth');
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return null;
+  });
+
+  useEffect(() => {
+    if (propUser) {
+      setCurrentUser(propUser);
+    } else {
+      try {
+        const raw = localStorage.getItem('csf-auth');
+        if (raw) setCurrentUser(JSON.parse(raw));
+      } catch (_) {}
+    }
+  }, [propUser]);
+
+  const userLevel = (currentUser?.userLevel || currentUser?.user_level || 'assistant').toLowerCase();
+  const isAdmin = userLevel === 'admin';
+  const displayName = currentUser?.fullName || currentUser?.username || currentUser?.email || 'User';
+  const displayEmail = currentUser?.email || '';
+  const initial = (displayName.trim()[0] || 'U').toUpperCase();
 
   /**
    * Finalizes the logout processes after user confirmation.
@@ -250,23 +277,52 @@ export default function Sidebar({ activeView, onViewChange, onNavigateToUsers, o
         </nav>
 
         <div className="p-4 space-y-2 border-t border-white/5 bg-black/10 backdrop-blur-sm">
-          <button
-            type="button"
-            onClick={() => setSettingsModalOpen(true)}
-            className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-left text-xs font-bold tracking-wide transition-all duration-300 relative group border ${
-              settingsModalOpen
-                ? 'bg-white/10 text-white border-white/10 shadow-inner'
-                : 'text-violet-200/80 border-transparent hover:bg-white/5 hover:text-white active:scale-[0.98]'
-            }`}
-          >
-            <Settings 
-              size={16} 
-              className={`transition-transform duration-500 group-hover:rotate-45 ${
-                settingsModalOpen ? 'text-[#c084fc]' : 'text-violet-300 group-hover:text-white'
-              }`} 
-            />
-            <span>Settings</span>
-          </button>
+          {/* Settings Button - Only rendered for Admins */}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setSettingsModalOpen(true)}
+              className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-left text-xs font-bold tracking-wide transition-all duration-300 relative group border ${
+                settingsModalOpen
+                  ? 'bg-white/10 text-white border-white/10 shadow-inner'
+                  : 'text-violet-200/80 border-transparent hover:bg-white/5 hover:text-white active:scale-[0.98]'
+              }`}
+            >
+              <Settings 
+                size={16} 
+                className={`transition-transform duration-500 group-hover:rotate-45 ${
+                  settingsModalOpen ? 'text-[#c084fc]' : 'text-violet-300 group-hover:text-white'
+                }`} 
+              />
+              <span>Settings</span>
+            </button>
+          )}
+
+          {/* User Profile Card (Right at the top of the Log out button) */}
+          <div className="px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3 text-white transition-all duration-200 hover:bg-white/[0.08]">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#9d4edd] to-[#c084fc] flex items-center justify-center font-black text-white text-xs shadow-[0_2px_12px_rgba(157,78,221,0.4)] border border-white/20 flex-shrink-0">
+              {initial}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5 justify-between">
+                <span className="text-xs font-black text-white truncate max-w-[100px]" title={displayName}>
+                  {displayName}
+                </span>
+                <span className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full border shrink-0 ${
+                  isAdmin 
+                    ? 'bg-amber-400/20 text-amber-300 border-amber-400/40 shadow-[0_0_8px_rgba(251,191,36,0.15)]' 
+                    : 'bg-sky-400/20 text-sky-300 border-sky-400/40 shadow-[0_0_8px_rgba(56,189,248,0.15)]'
+                }`}>
+                  {isAdmin ? 'Admin' : 'Assistant'}
+                </span>
+              </div>
+              <p className="text-[10px] text-violet-200/70 truncate font-medium mt-0.5" title={displayEmail || displayName}>
+                {displayEmail || (isAdmin ? 'System Administrator' : 'Staff Assistant')}
+              </p>
+            </div>
+          </div>
+
+          {/* Log Out Button */}
           <button
             type="button"
             onClick={() => setLogoutModalOpen(true)}
@@ -285,6 +341,7 @@ export default function Sidebar({ activeView, onViewChange, onNavigateToUsers, o
         onClose={() => setSettingsModalOpen(false)}
         onNavigateToUsers={onNavigateToUsers}
         onNavigateToSystemLogs={onNavigateToSystemLogs}
+        isAdmin={isAdmin}
       />
       <LogoutConfirmModal
         isOpen={logoutModalOpen}

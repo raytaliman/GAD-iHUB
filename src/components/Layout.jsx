@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ShieldAlert } from 'lucide-react';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import Dashboard from '../pages/Dashboard';
@@ -69,15 +70,21 @@ function loadActiveView() {
  * @param {string} props.subtitle - Descriptive subtitle for the header.
  * @param {Function} props.onLogout - Callback function to handle system logout.
  */
-export default function Layout({ activeView, onViewChange, period, onPeriodChange, dateRange, onDateRangeChange, subtitle, onLogout }) {
+export default function Layout({ activeView, onViewChange, period, onPeriodChange, dateRange, onDateRangeChange, subtitle, onLogout, user }) {
   const [manageMode, setManageMode] = useState(false);
   const [widgetOrder, setWidgetOrder] = useState(() => loadWidgetOrder());
+
+  const userLevel = (user?.userLevel || user?.user_level || '').toLowerCase();
+  const isAssistant = userLevel === 'assistant';
 
   /**
    * Sets the active view and persists it to local storage.
    * @param {string} view - The view ID to switch to.
    */
   const setActiveView = (view) => {
+    if (isAssistant && (view === 'users' || view === 'system-logs')) {
+      return;
+    }
     if (view === activeView) return;
     onViewChange(view);
     try {
@@ -97,6 +104,25 @@ export default function Layout({ activeView, onViewChange, period, onPeriodChang
     } catch (_) {}
   };
 
+  const restrictedAccessView = (viewName) => (
+    <div className="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm text-center py-20 animate-fade-in">
+      <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200/60 text-amber-600 flex items-center justify-center mx-auto mb-4 shadow-sm">
+        <ShieldAlert size={32} />
+      </div>
+      <h2 className="text-xl font-black text-slate-800 mb-2">Access Restricted</h2>
+      <p className="text-sm font-medium text-slate-500 max-w-md mx-auto mb-6 leading-relaxed">
+        You do not have permission to access {viewName}. This area is restricted to administrator accounts only.
+      </p>
+      <button
+        type="button"
+        onClick={() => setActiveView('overview')}
+        className="px-5 py-2.5 rounded-xl bg-[#7030a0] text-white text-xs font-bold hover:bg-[#5b2783] active:scale-95 transition-all shadow-md shadow-purple-900/10"
+      >
+        Return to Dashboard
+      </button>
+    </div>
+  );
+
   const pageContent =
     activeView === 'demographics' ? (
       <RespondentsInfo />
@@ -111,9 +137,9 @@ export default function Layout({ activeView, onViewChange, period, onPeriodChang
     ) : activeView === 'generate-report' ? (
       <GenerateReport period={period} dateRange={dateRange} />
     ) : activeView === 'users' ? (
-      <Users />
+      isAssistant ? restrictedAccessView('User Management') : <Users />
     ) : activeView === 'system-logs' ? (
-      <SystemLogs />
+      isAssistant ? restrictedAccessView('System Logs') : <SystemLogs />
     ) : (
       <Dashboard
         period={period}
@@ -152,7 +178,14 @@ export default function Layout({ activeView, onViewChange, period, onPeriodChang
 
   return (
     <div className="flex h-screen overflow-hidden bg-white">
-      <Sidebar activeView={activeView} onViewChange={setActiveView} onNavigateToUsers={() => setActiveView('users')} onNavigateToSystemLogs={() => setActiveView('system-logs')} onLogout={onLogout} />
+      <Sidebar
+        activeView={activeView}
+        onViewChange={setActiveView}
+        onNavigateToUsers={() => !isAssistant && setActiveView('users')}
+        onNavigateToSystemLogs={() => !isAssistant && setActiveView('system-logs')}
+        onLogout={onLogout}
+        user={user}
+      />
       <main className="flex-1 min-w-0 bg-white flex flex-col min-h-0 overflow-auto">
         <div className="p-8 mx-auto w-full max-w-[1600px] flex flex-col gap-0 min-h-full">
           <Header
