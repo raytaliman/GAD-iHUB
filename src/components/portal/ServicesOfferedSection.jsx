@@ -1,63 +1,236 @@
-import React from 'react';
-import { ArrowRight } from 'lucide-react';
-import { PORTAL_SERVICES } from '../../constants/portal';
+import React, { useState, useEffect, useRef } from 'react';
+import { Baby, Heart, BookOpen, Sparkles } from 'lucide-react';
+
+const STATIONS = [
+    {
+        id: 'child-minding',
+        label: 'Child Minding Station',
+        title: 'Child Minding Station',
+        desc: 'A secure, supervised, and fun play space equipped with child-friendly educational toys, books, and nursery amenities for infants and toddlers.',
+        image: 'https://images.unsplash.com/photo-1576495199011-eb94736d05d6?q=80&w=1200&auto=format&fit=crop',
+        icon: Baby,
+        cardBg: 'bg-[#F8FAFC]', // Same as the top card in reference
+        borderClass: 'border-slate-200/90 hover:border-purple-300',
+        textColor: 'text-slate-800',
+        descColor: 'text-slate-500',
+        iconColor: 'text-[#7030A0]',
+        activeRing: 'ring-4 ring-offset-2 ring-[#7030A0]/40 border-[#7030A0]',
+        features: [
+            {
+                title: 'Supervised Play Area',
+                desc: 'Child-safe padded play flooring with staff care and supervision.'
+            },
+            {
+                title: 'Educational Toys & Books',
+                desc: 'Age-appropriate early learning materials, puzzles, and stories.'
+            },
+            {
+                title: 'Nursery & Resting Space',
+                desc: 'Sanitized cots and resting facilities for infants and toddlers.'
+            }
+        ]
+    },
+    {
+        id: 'mother-child',
+        label: 'Mother and Child Care',
+        title: 'Mother & Child Care',
+        desc: 'A quiet, private lactation room and care space designed for nursing mothers, diaper changes, and maternal support services in full dignity and privacy.',
+        image: 'https://images.unsplash.com/photo-1555252333-9f8e92e65df9?q=80&w=1200&auto=format&fit=crop',
+        icon: Heart,
+        cardBg: 'bg-[#964BBF]', // Second: lighter purple
+        borderClass: 'border-transparent',
+        textColor: 'text-white',
+        descColor: 'text-purple-100/95',
+        iconColor: 'text-[#964BBF]',
+        activeRing: 'ring-4 ring-offset-2 ring-purple-300/80 border-white/50',
+        features: [
+            {
+                title: 'Private Lactation Room',
+                desc: 'Sound-dampened cubicles with ergonomic nursing chairs for mothers.'
+            },
+            {
+                title: 'Dedicated Milk Storage',
+                desc: 'Sanitary refrigeration units reserved strictly for expressed breast milk.'
+            },
+            {
+                title: 'Diaper Changing Station',
+                desc: 'Hygienic changing deck with handwashing sinks and sanitizing essentials.'
+            }
+        ]
+    },
+    {
+        id: 'gad-learning',
+        label: 'GAD Learning Resource Center',
+        title: 'GAD Learning Center',
+        desc: 'A comprehensive knowledge center offering specialized Gender and Development literature, policy guidelines, and interactive resources promoting gender-responsive education.',
+        image: 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?q=80&w=1200&auto=format&fit=crop',
+        icon: BookOpen,
+        cardBg: 'bg-[#451464]', // Last: darker purple
+        borderClass: 'border-transparent',
+        textColor: 'text-white',
+        descColor: 'text-purple-200/90',
+        iconColor: 'text-[#451464]',
+        activeRing: 'ring-4 ring-offset-2 ring-purple-400/80 border-white/50',
+        features: [
+            {
+                title: 'National GAD Policy Library',
+                desc: 'Philippine laws, CSC circulars, and national gender equality guidelines.'
+            },
+            {
+                title: 'Gender Sensitivity Guides',
+                desc: 'Curated empowerment literature, toolkits, and research publications.'
+            },
+            {
+                title: 'Interactive Study Modules',
+                desc: 'Learning materials and reference guides for employees and visitors.'
+            }
+        ]
+    }
+];
 
 export default function ServicesOfferedSection({ onSelectService }) {
+    const [selectedIdx, setSelectedIdx] = useState(0);
+    const [hasScrolledIntoView, setHasScrolledIntoView] = useState(false);
+    const sectionRef = useRef(null);
+
+    const activeStation = STATIONS[selectedIdx];
+
+    // Fade-in trigger upon first scroll into view
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setHasScrolledIntoView(true);
+                    observer.disconnect(); // Animate once on initial scroll
+                }
+            },
+            {
+                threshold: 0.12,
+                rootMargin: '0px 0px -40px 0px'
+            }
+        );
+
+        if (sectionRef.current) {
+            observer.observe(sectionRef.current);
+        }
+
+        return () => observer.disconnect();
+    }, []);
+
+    const handleSelectStation = (index) => {
+        setSelectedIdx(index);
+    };
+
     return (
-        <section id="services" className="px-4 sm:px-8 py-12 max-w-6xl mx-auto w-full border-t border-slate-100">
-            <div className="flex flex-col items-center sm:items-start mb-8 text-center sm:text-left">
-                <span className="text-xs font-black text-[#7030a0] uppercase tracking-wider">Facility Stations</span>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                    Services Offered
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-                    Explore our dedicated stations designed to cater to mothers, toddlers, and GAD learners.
-                </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {PORTAL_SERVICES.map((service) => (
-                    <div
-                        key={service.id}
-                        onClick={() => onSelectService(service.label)}
-                        className="group bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 hover:border-[#7030a0] shadow-sm hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between cursor-pointer min-h-[380px]"
-                    >
-                        <div>
-                            <div className="flex items-center justify-between mb-5">
-                                <span className={`px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider border ${service.badgeBg}`}>
-                                    {service.badge}
-                                </span>
-                                <span className="text-4xl group-hover:scale-125 transition-transform duration-300">
-                                    {service.emoji}
-                                </span>
-                            </div>
-
-                            <h3 className="text-xl font-black text-slate-900 group-hover:text-[#7030a0] transition-colors mb-1.5">
-                                {service.label}
-                            </h3>
-                            <p className="text-xs font-bold text-[#7030a0]/90 mb-3">
-                                {service.tagline}
-                            </p>
-                            <p className="text-xs text-slate-500 font-medium leading-relaxed mb-6">
-                                {service.desc}
-                            </p>
-
-                            <div className="space-y-2 border-t border-slate-100 pt-4 mb-6">
-                                {service.features.map((feat, idx) => (
-                                    <div key={idx} className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-[#7030a0]" />
-                                        <span>{feat}</span>
-                                    </div>
-                                ))}
-                            </div>
+        <section
+            id="services"
+            ref={sectionRef}
+            className="w-full bg-white py-16 sm:py-20 lg:py-24 px-4 relative border-t border-slate-100 select-none overflow-hidden"
+        >
+            {/* EXACT SAME WIDTH & PADDING STRUCTURE AS HERO CONTAINER */}
+            <div
+                className={`relative z-10 w-full max-w-[1560px] 2xl:max-w-[1720px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 transition-all duration-700 ease-out ${
+                    hasScrolledIntoView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
+                }`}
+            >
+                {/* SECTION HEADER */}
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-12">
+                    <div>
+                        <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-black text-[#7030a0] uppercase tracking-wider mb-2">
+                            <Sparkles size={16} />
+                            <span>DOST-1 Innovation Hub Facilities</span>
                         </div>
+                        <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 leading-tight">
+                            SERVICES OFFERED <span className="text-[#7030a0]">&amp; CARE STATIONS</span>
+                        </h2>
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-500 font-medium max-w-md md:text-right">
+                        Click any care station to preview its dedicated space and standard accommodation features.
+                    </p>
+                </div>
 
-                        <div className="w-full py-3 bg-violet-50 group-hover:bg-[#7030a0] text-[#7030a0] group-hover:text-white rounded-2xl text-xs font-extrabold tracking-wider uppercase transition-all duration-300 flex items-center justify-center gap-2 shadow-sm">
-                            <span>Time In For This Service</span>
-                            <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                {/* 2-COLUMN MAIN CONTENT: LEFT CARDS STACK + RIGHT PHOTO SHOWCASE */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-10 items-stretch">
+                    
+                    {/* LEFT COLUMN: 3 CARDS (TOP: LIGHT / 2ND: LIGHT PURPLE / 3RD: DARK PURPLE) */}
+                    <div className="lg:col-span-5 xl:col-span-5 flex flex-col justify-between gap-4 sm:gap-4.5">
+                        {STATIONS.map((station, idx) => {
+                            const isSelected = selectedIdx === idx;
+                            const IconComponent = station.icon;
+
+                            return (
+                                <div
+                                    key={station.id}
+                                    onClick={() => handleSelectStation(idx)}
+                                    className={`group cursor-pointer rounded-3xl p-5 sm:p-6 border transition-all duration-300 relative flex items-center gap-4 sm:gap-6 min-h-[135px] sm:min-h-[145px] ${station.cardBg} ${station.borderClass} ${
+                                        isSelected
+                                            ? `${station.activeRing} shadow-xl scale-[1.015] -translate-y-0.5`
+                                            : 'opacity-92 hover:opacity-100 shadow-xs hover:shadow-md'
+                                    }`}
+                                >
+                                    {/* Left: Station Icon Inside a Crisp White Square */}
+                                    <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-white flex items-center justify-center shrink-0 shadow-sm transition-transform duration-300 group-hover:scale-105">
+                                        <IconComponent size={36} className={station.iconColor} />
+                                    </div>
+
+                                    {/* Middle: Station Title & Description Only */}
+                                    <div className="flex-1 min-w-0">
+                                        <h3
+                                            className={`text-base sm:text-lg font-black tracking-tight leading-snug ${station.textColor}`}
+                                        >
+                                            {station.title}
+                                        </h3>
+
+                                        <p
+                                            className={`text-xs sm:text-[13px] font-medium leading-relaxed mt-1.5 ${station.descColor}`}
+                                        >
+                                            {station.desc}
+                                        </p>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    {/* RIGHT COLUMN: LARGE PHOTO WITH FADING PURPLE OVERLAY */}
+                    <div className="lg:col-span-7 xl:col-span-7 flex">
+                        <div className="w-full relative rounded-3xl overflow-hidden shadow-xl border border-slate-200/80 bg-slate-900 flex flex-col justify-end min-h-[460px] sm:min-h-[520px] lg:min-h-[500px] group">
+                            
+                            {/* Station Background Photo */}
+                            <img
+                                key={activeStation.id}
+                                src={activeStation.image}
+                                alt={activeStation.title}
+                                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                            />
+
+                            {/* Bottom Fading Purple Overlay (Seamless Gradient Up To Transparent) */}
+                            <div className="relative z-10 w-full bg-gradient-to-t from-[#451464] via-[#451464]/90 to-transparent pt-32 pb-8 px-6 sm:px-10">
+                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-5 sm:gap-2">
+                                    {activeStation.features.map((feat, idx) => (
+                                        <React.Fragment key={idx}>
+                                            <div className="flex-1 flex flex-col items-start px-1 sm:px-3">
+                                                <h5 className="text-sm sm:text-base font-black text-white leading-snug drop-shadow-md">
+                                                    {feat.title}
+                                                </h5>
+                                                <p className="text-xs sm:text-[13px] text-purple-100/95 leading-relaxed font-medium mt-1.5 drop-shadow-xs">
+                                                    {feat.desc}
+                                                </p>
+                                            </div>
+                                            {idx < activeStation.features.length - 1 && (
+                                                <span className="hidden sm:inline-block text-white/40 text-2xl font-light select-none px-3 self-center">
+                                                    |
+                                                </span>
+                                            )}
+                                        </React.Fragment>
+                                    ))}
+                                </div>
+                            </div>
+
                         </div>
                     </div>
-                ))}
+
+                </div>
             </div>
         </section>
     );
