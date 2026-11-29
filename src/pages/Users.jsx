@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { UserPlus, X, Pencil, Save } from 'lucide-react';
+import { UserPlus, X, Pencil, Save, Key } from 'lucide-react';
+import { toast } from 'react-toastify';
 import { supabase } from '../lib/supabase';
 import { addLog } from '../lib/systemLogs';
 
@@ -316,7 +317,7 @@ function AddUserModal({ isOpen, onClose, onSubmit, saving }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     const errors = validatePassword(formData.password);
-    
+
     if (formData.password !== formData.confirmPassword) {
       errors.push('Passwords do not match');
       setPasswordErrors(errors);
@@ -341,9 +342,9 @@ function AddUserModal({ isOpen, onClose, onSubmit, saving }) {
     onClose();
   };
 
-  const isPasswordValid = formData.password && 
+  const isPasswordValid = formData.password &&
     formData.confirmPassword &&
-    passwordErrors.length === 0 && 
+    passwordErrors.length === 0 &&
     formData.password === formData.confirmPassword &&
     formData.password.length >= 8 &&
     /[a-z]/.test(formData.password) &&
@@ -404,11 +405,10 @@ function AddUserModal({ isOpen, onClose, onSubmit, saving }) {
               type="password"
               value={formData.password}
               onChange={(e) => handlePasswordChange(e.target.value)}
-              className={`w-full border rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-100 focus:border-[#7030a0] transition-all placeholder:text-slate-300 ${
-                formData.password && passwordErrors.length > 0
-                  ? 'border-rose-200 focus:ring-rose-50 focus:border-rose-500'
-                  : 'border-slate-200'
-              }`}
+              className={`w-full border rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-100 focus:border-[#7030a0] transition-all placeholder:text-slate-300 ${formData.password && passwordErrors.length > 0
+                ? 'border-rose-200 focus:ring-rose-50 focus:border-rose-500'
+                : 'border-slate-200'
+                }`}
               placeholder="Min 8 chars, mixed case, number"
               required
             />
@@ -434,11 +434,10 @@ function AddUserModal({ isOpen, onClose, onSubmit, saving }) {
               type="password"
               value={formData.confirmPassword}
               onChange={(e) => handleConfirmPasswordChange(e.target.value)}
-              className={`w-full border rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-100 focus:border-[#7030a0] transition-all placeholder:text-slate-300 ${
-                formData.confirmPassword && formData.password !== formData.confirmPassword
-                  ? 'border-rose-200 focus:ring-rose-50 focus:border-rose-500'
-                  : 'border-slate-200'
-              }`}
+              className={`w-full border rounded-xl px-4 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-100 focus:border-[#7030a0] transition-all placeholder:text-slate-300 ${formData.confirmPassword && formData.password !== formData.confirmPassword
+                ? 'border-rose-200 focus:ring-rose-50 focus:border-rose-500'
+                : 'border-slate-200'
+                }`}
               placeholder="Confirm password"
               required
             />
@@ -538,13 +537,83 @@ function ConfirmStatusModal({ isOpen, user, newStatus, onConfirm, onCancel }) {
           <button
             type="button"
             onClick={onConfirm}
-            className={`px-4 py-2 rounded-xl text-white text-xs font-bold transition-all active:scale-95 ${
-              newStatus
-                ? 'bg-emerald-600 hover:bg-emerald-700'
-                : 'bg-rose-600 hover:bg-rose-755'
-            }`}
+            className={`px-4 py-2 rounded-xl text-white text-xs font-bold transition-all active:scale-95 ${newStatus
+              ? 'bg-emerald-600 hover:bg-emerald-700'
+              : 'bg-rose-600 hover:bg-rose-755'
+              }`}
           >
             {newStatus ? 'Activate' : 'Deactivate'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+/**
+ * Modal dialog for confirming password reset for a user.
+ */
+function ResetPasswordModal({ isOpen, user, onClose, onConfirm, saving }) {
+  if (!isOpen || !user) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Reset password confirmation"
+    >
+      <div
+        className="bg-white rounded-3xl shadow-xl max-w-md w-full p-6 border border-slate-100 animate-scale-up"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-2xl bg-amber-50 text-amber-600 border border-amber-100 flex-shrink-0">
+              <Key size={20} />
+            </div>
+            <div>
+              <h3 className="font-black text-slate-800 text-lg tracking-tight">Reset Password</h3>
+              <p className="text-[11px] font-semibold text-slate-400">Restore user password to system default</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-slate-400 hover:text-slate-600 hover:bg-slate-50 p-1.5 rounded-xl transition-all"
+            aria-label="Close"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="mb-3 space-y-3.5">
+          <p className="text-slate-600 text-xs font-medium leading-relaxed">
+            Are you sure you want to reset the password to the default <span className='
+            font-black text-slate-800'>(D0stregi0n1)</span> for{' '}
+            <span className="font-black text-slate-800">{user.username}</span> ({user.email})?
+          </p>
+        </div>
+
+        <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-50">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            className="px-4 py-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 transition-all text-xs font-bold disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={saving}
+            className="px-4 py-2 rounded-xl text-white text-xs font-bold bg-amber-600 hover:bg-amber-700 transition-all flex items-center gap-2 active:scale-95 shadow-md shadow-amber-600/20 disabled:opacity-50"
+          >
+            <Key size={14} />
+            {saving ? 'Resetting...' : 'Reset Password'}
           </button>
         </div>
       </div>
@@ -564,6 +633,8 @@ export default function Users() {
   const [users, setUsers] = useState([]);
   const [statusChangeModal, setStatusChangeModal] = useState(null);
   const [editUserModal, setEditUserModal] = useState(null);
+  const [resetPasswordUser, setResetPasswordUser] = useState(null);
+  const [resettingPassword, setResettingPassword] = useState(false);
   const [addUserModalOpen, setAddUserModalOpen] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -707,12 +778,12 @@ export default function Users() {
         prev.map((u) =>
           u.id === userId
             ? {
-                ...u,
-                username: editData.username,
-                email: editData.email,
-                user_level: editData.user_level,
-                is_active: editData.is_active,
-              }
+              ...u,
+              username: editData.username,
+              email: editData.email,
+              user_level: editData.user_level,
+              is_active: editData.is_active,
+            }
             : u
         )
       );
@@ -739,12 +810,12 @@ export default function Users() {
           prev.map((u) =>
             u.id === userId
               ? {
-                  ...u,
-                  username: editData.username,
-                  email: editData.email,
-                  user_level: editData.user_level,
-                  is_active: editData.is_active,
-                }
+                ...u,
+                username: editData.username,
+                email: editData.email,
+                user_level: editData.user_level,
+                is_active: editData.is_active,
+              }
               : u
           )
         );
@@ -760,18 +831,58 @@ export default function Users() {
         prev.map((u) =>
           u.id === userId
             ? {
-                ...u,
-                username: editData.username,
-                email: editData.email,
-                user_level: editData.user_level,
-                is_active: editData.is_active,
-              }
+              ...u,
+              username: editData.username,
+              email: editData.email,
+              user_level: editData.user_level,
+              is_active: editData.is_active,
+            }
             : u
         )
       );
       setEditUserModal(null);
     } finally {
       setUpdating(false);
+    }
+  };
+
+  /**
+   * Resets a user's password to the default password 'D0stregi0n1'.
+   */
+  const handleConfirmResetPassword = async () => {
+    if (!resetPasswordUser) return;
+    const targetUser = resetPasswordUser;
+    setResettingPassword(true);
+
+    try {
+      if (supabase) {
+        const { error: err } = await supabase
+          .from('users')
+          .update({ password_hash: 'D0stregi0n1' })
+          .eq('id', targetUser.id);
+
+        if (err) {
+          console.error('Error resetting password in Supabase:', err);
+          throw err;
+        }
+      }
+
+      addLog({
+        action: 'edit',
+        target: 'User',
+        details: `Password reset to default (D0stregi0n1) for user ${targetUser.username} (${targetUser.id})`,
+      });
+
+      toast.success(`Password for "${targetUser.username}" reset to default (D0stregi0n1)`, {
+        position: 'top-center',
+      });
+      setResetPasswordUser(null);
+      await loadUsers(true);
+    } catch (e) {
+      console.error('Password reset failed:', e);
+      toast.error(e?.message || 'Failed to reset password', { position: 'top-center' });
+    } finally {
+      setResettingPassword(false);
     }
   };
 
@@ -903,36 +1014,45 @@ export default function Users() {
                     <td className="py-3 px-4 text-slate-500 font-medium text-xs whitespace-nowrap">{formatDate(user.created_at)}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
-                          user.user_level === 'admin'
-                            ? 'bg-violet-50 text-[#7030a0] border border-violet-100/50'
-                            : 'bg-blue-50 text-blue-700 border border-blue-100/50'
-                        }`}
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${user.user_level === 'admin'
+                          ? 'bg-violet-50 text-[#7030a0] border border-violet-100/50'
+                          : 'bg-blue-50 text-blue-700 border border-blue-100/50'
+                          }`}
                       >
                         {user.user_level || 'assistant'}
                       </span>
                     </td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
-                          user.is_active
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-100/50'
-                            : 'bg-rose-50 text-rose-700 border border-rose-100/50'
-                        }`}
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${user.is_active
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-100/50'
+                          : 'bg-rose-50 text-rose-700 border border-rose-100/50'
+                          }`}
                       >
                         {user.is_active ? 'Active' : 'Inactive'}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <button
-                        type="button"
-                        onClick={() => setEditUserModal(user)}
-                        title="Edit user info"
-                        aria-label={`Edit ${user.username || 'user'}`}
-                        className="p-2 rounded-xl text-slate-400 hover:text-[#7030a0] hover:bg-violet-50 border border-transparent hover:border-violet-100 active:scale-95 transition-all duration-200 inline-flex items-center justify-center group"
-                      >
-                        <Pencil size={15} className="group-hover:scale-110 transition-transform" />
-                      </button>
+                      <div className="inline-flex items-center justify-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setEditUserModal(user)}
+                          title="Edit user info"
+                          aria-label={`Edit ${user.username || 'user'}`}
+                          className="p-2 rounded-xl text-slate-400 hover:text-[#7030a0] hover:bg-violet-50 border border-transparent hover:border-violet-100 active:scale-95 transition-all duration-200 inline-flex items-center justify-center group"
+                        >
+                          <Pencil size={15} className="group-hover:scale-110 transition-transform" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setResetPasswordUser(user)}
+                          title="Reset password to default (D0stregi0n1)"
+                          aria-label={`Reset password for ${user.username || 'user'}`}
+                          className="p-2 rounded-xl text-slate-400 hover:text-amber-600 hover:bg-amber-50 border border-transparent hover:border-amber-100 active:scale-95 transition-all duration-200 inline-flex items-center justify-center group"
+                        >
+                          <Key size={15} className="group-hover:scale-110 transition-transform" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -955,6 +1075,13 @@ export default function Users() {
         onClose={() => setEditUserModal(null)}
         onEdit={handleEditUser}
         saving={updating}
+      />
+      <ResetPasswordModal
+        isOpen={!!resetPasswordUser}
+        user={resetPasswordUser}
+        onClose={() => setResetPasswordUser(null)}
+        onConfirm={handleConfirmResetPassword}
+        saving={resettingPassword}
       />
       <ConfirmStatusModal
         isOpen={!!statusChangeModal}
