@@ -1,5 +1,16 @@
+-- ==============================================================================
+-- ⚠️ CAUTION: FULL INITIAL RESET SCRIPT ONLY
+-- ==============================================================================
+-- DO NOT RUN THIS SCRIPT ON AN EXISTING DATABASE WITH PRODUCTION / VISITOR DATA!
+-- This script contains 'DROP TABLE IF EXISTS ... CASCADE', which will permanently
+-- wipe all registrations, evaluations, and user accounts.
+--
+-- FOR INCREMENTAL / SAFE DATABASE UPDATES WITHOUT WIPING DATA, RUN:
+--   -> database/migrations/03_update_all_incremental_safe.sql
+-- ==============================================================================
+
 -- CSF iHub Unified Database Setup
--- This script initializes the entire database schema, including tables, 
+-- This script initializes the entire database schema from scratch, including tables, 
 -- policies, metadata, and initial seed data.
 
 -- 0. Cleanup
@@ -36,6 +47,7 @@ CREATE TABLE public.registrations (
   date_of_use date,
   service_availed text,
   activities text,
+  time_out timestamptz,
   created_at timestamptz DEFAULT now()
 );
 
@@ -103,6 +115,9 @@ CREATE TABLE public.form_parts (
 
 ALTER TABLE public.form_parts ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Allow read form_parts" ON public.form_parts FOR SELECT USING (true);
+CREATE POLICY "Allow insert form_parts" ON public.form_parts FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow update form_parts" ON public.form_parts FOR UPDATE USING (true);
+CREATE POLICY "Allow delete form_parts" ON public.form_parts FOR DELETE USING (true);
 
 INSERT INTO public.form_parts (key, sort_order, label) VALUES
 ('part2', 0, 'Part II – Facility and Service Evaluation'),
@@ -126,6 +141,9 @@ CREATE TABLE public.questions (
 
 ALTER TABLE public.questions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Allow read questions" ON public.questions FOR SELECT USING (true);
+CREATE POLICY "Allow insert questions" ON public.questions FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow update questions" ON public.questions FOR UPDATE USING (true);
+CREATE POLICY "Allow delete questions" ON public.questions FOR DELETE USING (true);
 
 INSERT INTO public.questions (part, sort_order, key, label, answer_type) VALUES
 ('part2', 0, 'cleanliness_safety', 'Cleanliness and safety of the station', 'emoji'),

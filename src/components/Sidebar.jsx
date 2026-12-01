@@ -3,9 +3,7 @@ import {
   LayoutDashboard,
   Users,
   Building2,
-  MessageSquare,
   ClipboardList,
-  FileText,
   Settings,
   LogOut,
   UserCircle,
@@ -13,6 +11,7 @@ import {
   ScrollText,
   X,
   UserCheck,
+  ChevronDown,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -21,9 +20,7 @@ const navItems = [
   { icon: Users, label: 'Registrations', id: 'demographics' },
   { icon: UserCheck, label: 'Visitors', id: 'visitors' },
   { icon: Building2, label: 'Evaluations', id: 'facility' },
-  { icon: MessageSquare, label: 'Suggestions', id: 'suggestions' },
   { icon: ClipboardList, label: 'Form Management', id: 'form-management' },
-  { icon: FileText, label: 'Generate report', id: 'generate-report' },
 ];
 
 /**
@@ -92,87 +89,6 @@ function LogoutConfirmModal({ isOpen, onClose, onConfirm }) {
   );
 }
 
-/**
- * Modal dialog for accessing system-level settings and logs.
- * 
- * @param {Object} props
- * @param {boolean} props.isOpen - Whether the modal is visible.
- * @param {Function} props.onClose - Callback to close the modal.
- * @param {Function} props.onNavigateToUsers - Callback to switch view to User Management.
- * @param {Function} props.onNavigateToSystemLogs - Callback to switch view to System Logs.
- */
-function SettingsModal({ isOpen, onClose, onNavigateToUsers, onNavigateToSystemLogs }) {
-  if (!isOpen) return null;
-
-  const handleUsersClick = () => {
-    onClose();
-    if (onNavigateToUsers) onNavigateToUsers();
-  };
-
-  const handleSystemLogsClick = () => {
-    onClose();
-    if (onNavigateToSystemLogs) onNavigateToSystemLogs();
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Settings"
-    >
-      <div
-        className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-4 mb-6">
-          <h3 className="font-semibold text-slate-800 text-lg">Settings</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-slate-500 hover:text-slate-700 p-1 rounded transition-colors"
-            aria-label="Close"
-          >
-            <X size={20} />
-          </button>
-        </div>
-        <div className="space-y-3">
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              if (onNavigateToUsers) onNavigateToUsers();
-            }}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-slate-700 hover:bg-violet-50 transition-colors border border-slate-200 hover:border-violet-200 active:bg-violet-100"
-          >
-            <Users size={20} className="text-violet-600" />
-            <div className="flex-1">
-              <div className="font-medium text-slate-800">Users</div>
-              <div className="text-sm text-slate-500">View all users and add new accounts</div>
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              if (onNavigateToSystemLogs) onNavigateToSystemLogs();
-            }}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-slate-700 hover:bg-violet-50 transition-colors border border-slate-200 hover:border-violet-200 active:bg-violet-100"
-          >
-            <ScrollText size={20} className="text-violet-600" />
-            <div className="flex-1">
-              <div className="font-medium text-slate-800">System Logs</div>
-              <div className="text-sm text-slate-500">View every edit and delete across the dashboard</div>
-            </div>
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
 import logo from '../assets/logo.png';
 
 /**
@@ -185,9 +101,42 @@ import logo from '../assets/logo.png';
  * @param {Function} props.onNavigateToSystemLogs - Callback to navigate specifically to the System Logs page.
  * @param {Function} props.onLogout - Callback to initiate logout process.
  */
-export default function Sidebar({ activeView, onViewChange, onNavigateToUsers, onNavigateToSystemLogs, onLogout }) {
-  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+export default function Sidebar({ activeView, onViewChange, onNavigateToUsers, onNavigateToSystemLogs, onLogout, user: propUser }) {
+  const isSettingsActive = activeView === 'users' || activeView === 'system-logs';
+  const [settingsOpen, setSettingsOpen] = useState(() => isSettingsActive);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (isSettingsActive) {
+      setSettingsOpen(true);
+    }
+  }, [isSettingsActive]);
+
+  const [currentUser, setCurrentUser] = useState(() => {
+    if (propUser) return propUser;
+    try {
+      const raw = localStorage.getItem('csf-auth');
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return null;
+  });
+
+  useEffect(() => {
+    if (propUser) {
+      setCurrentUser(propUser);
+    } else {
+      try {
+        const raw = localStorage.getItem('csf-auth');
+        if (raw) setCurrentUser(JSON.parse(raw));
+      } catch (_) {}
+    }
+  }, [propUser]);
+
+  const userLevel = (currentUser?.userLevel || currentUser?.user_level || 'assistant').toLowerCase();
+  const isAdmin = userLevel === 'admin';
+  const roleLabel = isAdmin ? 'Administrator' : 'Assistant';
+  const displayName = currentUser?.fullName || currentUser?.username || currentUser?.email || 'User';
+  const initial = (displayName.trim()[0] || 'U').toUpperCase();
 
   /**
    * Finalizes the logout processes after user confirmation.
@@ -247,26 +196,97 @@ export default function Sidebar({ activeView, onViewChange, onNavigateToUsers, o
               </button>
             );
           })}
+
+          {/* Settings Dropdown Accordion - Directly below Generate report, only for Admins */}
+          {isAdmin && (
+            <div className="space-y-1 pt-0.5">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen((prev) => !prev)}
+                className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left text-xs font-bold tracking-wide transition-all duration-300 relative group border ${
+                  isSettingsActive || settingsOpen
+                    ? 'bg-white/10 text-white border-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]'
+                    : 'text-violet-200/80 border-transparent hover:bg-white/5 hover:text-white active:scale-[0.98]'
+                }`}
+              >
+                {/* Active indicator strip if a settings sub-item is active */}
+                {isSettingsActive && (
+                  <span className="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-[#c084fc] shadow-[0_0_8px_#c084fc]" />
+                )}
+
+                <div className="flex items-center gap-3.5">
+                  <Settings 
+                    size={18} 
+                    className={`transition-transform duration-500 group-hover:rotate-45 ${
+                      isSettingsActive || settingsOpen ? 'text-[#c084fc]' : 'text-violet-300 group-hover:text-white'
+                    }`} 
+                    strokeWidth={isSettingsActive ? 2.5 : 2}
+                  />
+                  <span className="text-xs font-bold tracking-wide">Settings</span>
+                </div>
+                <ChevronDown 
+                  size={15} 
+                  className={`text-violet-300 transition-transform duration-300 ${
+                    settingsOpen ? 'rotate-180 text-[#c084fc]' : 'group-hover:text-white'
+                  }`} 
+                />
+              </button>
+
+              {/* Collapsible Submenu */}
+              {settingsOpen && (
+                <div className="pl-3.5 pr-1 py-1 space-y-1 animate-fade-in border-l-2 border-white/15 ml-5 my-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onNavigateToUsers) onNavigateToUsers();
+                    }}
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-bold tracking-wide transition-all duration-200 ${
+                      activeView === 'users'
+                        ? 'bg-white/15 text-white shadow-sm font-black'
+                        : 'text-violet-200/70 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <Users size={15} className={activeView === 'users' ? 'text-[#c084fc]' : 'text-violet-300'} />
+                    <span>Users</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onNavigateToSystemLogs) onNavigateToSystemLogs();
+                    }}
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-bold tracking-wide transition-all duration-200 ${
+                      activeView === 'system-logs'
+                        ? 'bg-white/15 text-white shadow-sm font-black'
+                        : 'text-violet-200/70 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <ScrollText size={15} className={activeView === 'system-logs' ? 'text-[#c084fc]' : 'text-violet-300'} />
+                    <span>System Logs</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </nav>
 
         <div className="p-4 space-y-2 border-t border-white/5 bg-black/10 backdrop-blur-sm">
-          <button
-            type="button"
-            onClick={() => setSettingsModalOpen(true)}
-            className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-left text-xs font-bold tracking-wide transition-all duration-300 relative group border ${
-              settingsModalOpen
-                ? 'bg-white/10 text-white border-white/10 shadow-inner'
-                : 'text-violet-200/80 border-transparent hover:bg-white/5 hover:text-white active:scale-[0.98]'
-            }`}
-          >
-            <Settings 
-              size={16} 
-              className={`transition-transform duration-500 group-hover:rotate-45 ${
-                settingsModalOpen ? 'text-[#c084fc]' : 'text-violet-300 group-hover:text-white'
-              }`} 
-            />
-            <span>Settings</span>
-          </button>
+          {/* User Profile Card (Right at the top of the Log out button) */}
+          <div className="px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3 text-white transition-all duration-200 hover:bg-white/[0.08]">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#9d4edd] to-[#c084fc] flex items-center justify-center font-black text-white text-xs shadow-[0_2px_12px_rgba(157,78,221,0.4)] border border-white/20 flex-shrink-0">
+              {initial}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-xs font-black text-white truncate" title={displayName}>
+                {displayName}
+              </div>
+              <p className="text-[11px] text-violet-200/75 truncate font-medium capitalize mt-0.5" title={roleLabel}>
+                {roleLabel}
+              </p>
+            </div>
+          </div>
+
+          {/* Log Out Button */}
           <button
             type="button"
             onClick={() => setLogoutModalOpen(true)}
@@ -275,14 +295,11 @@ export default function Sidebar({ activeView, onViewChange, onNavigateToUsers, o
             <LogOut size={16} className="text-violet-300 group-hover:text-red-400 transition-colors" />
             <span>Log out</span>
           </button>
+          <div className="pt-1 pb-0.5 text-center text-[10px] text-violet-300/40 font-mono font-medium tracking-widest select-none">
+            v1.1.0
+          </div>
         </div>
       </aside>
-      <SettingsModal
-        isOpen={settingsModalOpen}
-        onClose={() => setSettingsModalOpen(false)}
-        onNavigateToUsers={onNavigateToUsers}
-        onNavigateToSystemLogs={onNavigateToSystemLogs}
-      />
       <LogoutConfirmModal
         isOpen={logoutModalOpen}
         onClose={() => setLogoutModalOpen(false)}
