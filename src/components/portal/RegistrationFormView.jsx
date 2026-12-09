@@ -33,7 +33,7 @@ export default function RegistrationFormView({
             {/* Top Sticky Header - Stays identical to landing page */}
             <PortalNavbar
                 variant="light"
-                onRegister={() => {}}
+                onRegister={() => { }}
                 onTimeInOutShortcut={onBackToPortal}
                 onLogoClick={onBackToPortal}
             />
@@ -50,9 +50,6 @@ export default function RegistrationFormView({
                             <ChevronLeft size={16} />
                             <span>Back to Portal</span>
                         </button>
-                        <span className="text-[11px] font-black text-violet-700 bg-violet-100 px-3 py-1 rounded-full uppercase tracking-wider">
-                            Visitor Registration
-                        </span>
                     </div>
                 )}
                 {/* Registration Thank You / Completed Pass Screen */}
@@ -156,7 +153,7 @@ export default function RegistrationFormView({
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div>
                                             <label className="block text-xs font-bold text-slate-600 mb-1.5 ml-1">Sex</label>
                                             <div className="grid grid-cols-2 gap-2">
@@ -198,9 +195,9 @@ export default function RegistrationFormView({
                                         </div>
                                     </div>
 
-                                    <div>
+                                    <div className='w-full'>
                                         <label className="block text-xs font-bold text-slate-600 mb-1.5 ml-1">Client Type</label>
-                                        <div className="grid grid-cols-2 gap-3 max-w-xs">
+                                        <div className="grid grid-cols-2 gap-3">
                                             {['Internal', 'External'].map(option => {
                                                 const isSelected = formData.clientType === option;
                                                 return (

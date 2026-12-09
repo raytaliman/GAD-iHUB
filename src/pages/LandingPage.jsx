@@ -76,6 +76,17 @@ export default function LandingPage() {
 
     // Evaluation specific state
     const [verifiedEvalVisitor, setVerifiedEvalVisitor] = useState(null);
+    const [alreadyEvaluated, setAlreadyEvaluated] = useState(false);
+    const [isVerifyingEmailLink, setIsVerifyingEmailLink] = useState(() => {
+        const params = new URLSearchParams(window.location.search);
+        const codeParam = (params.get('code') || '').trim();
+        return (
+            Boolean(codeParam) &&
+            (window.location.pathname === '/feedback' ||
+                params.get('evaluate') === '1' ||
+                params.get('flow') === 'evaluate')
+        );
+    });
 
     // QR Code Scanner States and Refs
     const [showScanner, setShowScanner] = useState(false);
@@ -93,6 +104,67 @@ export default function LandingPage() {
             setHeroMounted(true);
         }, 50);
         return () => clearTimeout(timer);
+    }, []);
+
+    // Auto-verify visitor code when opened via emailed evaluation form link (/feedback?code=XXXXX)
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const codeParam = (params.get('code') || '').trim();
+        const isEvalLink =
+            Boolean(codeParam) &&
+            (window.location.pathname === '/feedback' ||
+                params.get('evaluate') === '1' ||
+                params.get('flow') === 'evaluate');
+
+        if (!isEvalLink) return;
+
+        let cancelled = false;
+        setIsVerifyingEmailLink(true);
+
+        (async () => {
+            try {
+                const { data, error } = await supabase
+                    .from('registrations')
+                    .select('*, evaluations(id, created_at)')
+                    .eq('code', codeParam)
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+                if (cancelled) return;
+
+                if (!data || data.length === 0) {
+                    triggerSnackbar(`No visitor record found for Code ID "${codeParam}".`);
+                    window.history.replaceState({}, '', '/');
+                    return;
+                }
+
+                const visitRecord = data[0];
+                const existingEvals = Array.isArray(visitRecord.evaluations) ? visitRecord.evaluations : [];
+
+                setRegistrationId(visitRecord.id);
+                setVerifiedEvalVisitor(visitRecord);
+                setUserCode(visitRecord.code);
+                setCodeValidated(true);
+                handleInputChange('serviceAvailed', visitRecord.service_availed || '');
+                setAlreadyEvaluated(existingEvals.length > 0);
+                setFlowType('evaluate');
+                setCurrentPart(1);
+                setShowCoverPage(false);
+            } catch (err) {
+                console.error('Error verifying evaluation link code:', err);
+                if (!cancelled) {
+                    triggerSnackbar('Could not verify your evaluation link. Please try again.');
+                }
+            } finally {
+                if (!cancelled) {
+                    setIsVerifyingEmailLink(false);
+                }
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     // Clear verification warning when user types
@@ -456,10 +528,26 @@ export default function LandingPage() {
     const handleReturnToPortalHome = () => {
         resetForm();
         handleResetPortal();
+        setVerifiedEvalVisitor(null);
+        setAlreadyEvaluated(false);
         setShowCoverPage(true);
         setFlowType(null);
         window.history.pushState({}, '', '/');
     };
+
+    if (isVerifyingEmailLink) {
+        return (
+            <div className="min-h-screen bg-[#FAF9FC] flex flex-col items-center justify-center p-6 font-sans text-slate-800">
+                <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-xl max-w-md w-full text-center space-y-4">
+                    <div className="w-12 h-12 border-4 border-violet-200 border-t-[#7030a0] rounded-full animate-spin mx-auto" />
+                    <h3 className="text-lg font-black text-slate-800 tracking-tight">Verifying Visitor Code...</h3>
+                    <p className="text-xs text-slate-500 font-medium">
+                        Preparing your Service Evaluation Survey with your verified visitor profile.
+                    </p>
+                </div>
+            </div>
+        );
+    }
 
     // =========================================================================
     // VIEW 1: REDESIGNED EVALUATION FORM (flowType = 'evaluate' && !showCoverPage)
@@ -478,6 +566,7 @@ export default function LandingPage() {
                 showThankYou={showThankYou}
                 onCompleteReturnHome={handleReturnToPortalHome}
                 verifiedEvalVisitor={verifiedEvalVisitor}
+                alreadyEvaluated={alreadyEvaluated}
             />
         );
     }
