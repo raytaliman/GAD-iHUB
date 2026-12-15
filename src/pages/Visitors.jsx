@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Search, ChevronLeft, ChevronRight, User, Baby, Phone, Calendar, Building2, SlidersHorizontal, CheckCircle2, XCircle, LogOut, Clock } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, User, Baby, Phone, Calendar, Building2, SlidersHorizontal, CheckCircle2, XCircle, LogOut, Clock, Send } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { fetchAllRegistrations, recordTimeOut } from '../lib/data';
 
@@ -59,6 +59,77 @@ export default function Visitors() {
     return new Date().toISOString().split('T')[0];
   });
   const [timingOutId, setTimingOutId] = useState(null);
+  const [sendingEvalId, setSendingEvalId] = useState(null);
+  const [sentEvalIds, setSentEvalIds] = useState(() => new Set());
+
+  const resolveVisitorEmail = (visitor) => {
+    if (visitor?.email && visitor.email.trim()) return visitor.email.trim();
+    const match = rows.find(
+      (other) =>
+        other.email &&
+        other.email.trim() &&
+        other.parent_name &&
+        visitor?.parent_name &&
+        other.parent_name.trim().toLowerCase() === visitor.parent_name.trim().toLowerCase() &&
+        other.contact_number === visitor?.contact_number
+    );
+    return match ? match.email.trim() : '';
+  };
+
+  const handleSendEvaluationLink = async (visitor) => {
+    if (!visitor || !visitor.id) return;
+    const recipientEmail = resolveVisitorEmail(visitor);
+    if (!recipientEmail) {
+      toast.error('No email address registered for this visitor.');
+      return;
+    }
+    if (!visitor.code) {
+      toast.error('Visitor does not have a valid visitor code.');
+      return;
+    }
+
+    setSendingEvalId(visitor.id);
+    try {
+      const baseUrl = (import.meta.env.VITE_PUBLIC_URL || window.location.origin).replace(/\/$/, '');
+      const evaluationUrl = `${baseUrl}/feedback?code=${encodeURIComponent(visitor.code)}`;
+      const apiUrl = import.meta.env.VITE_API_URL || '';
+
+      const response = await fetch(`${apiUrl}/api/send-evaluation-email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: recipientEmail,
+          code: visitor.code,
+          parentName: visitor.parent_name,
+          serviceAvailed: visitor.service_availed,
+          evaluationUrl,
+        }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        if (response.status === 404) {
+          throw new Error(
+            errData.error ||
+              'Email service route not loaded yet. Please restart the email server (node server.js or docker restart ihub-email).'
+          );
+        }
+        throw new Error(errData.error || 'Failed to send evaluation link email.');
+      }
+
+      setSentEvalIds((prev) => {
+        const next = new Set(prev);
+        next.add(visitor.id);
+        return next;
+      });
+      toast.success(`Evaluation form link sent to ${recipientEmail}`);
+    } catch (err) {
+      console.error('Send evaluation email error:', err);
+      toast.error(err.message || 'Failed to send evaluation link.');
+    } finally {
+      setSendingEvalId(null);
+    }
+  };
 
   const handleManualTimeOut = async (visitor) => {
     if (!visitor || !visitor.id) return;
@@ -359,21 +430,62 @@ export default function Visitors() {
                             )}
                           </td>
                           <td className="py-3.5 px-5 text-center">
-                            {!r.time_out ? (
-                              <button
-                                type="button"
-                                onClick={() => handleManualTimeOut(r)}
-                                disabled={timingOutId === r.id}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-violet-50 hover:bg-[#7030a0] text-[#7030a0] hover:text-white border border-violet-200/60 transition-all shadow-sm active:scale-95 disabled:opacity-50"
-                                title="Record visitor departure now"
-                              >
-                                {timingOutId === r.id ? (
-                                  <div className="w-3.5 h-3.5 border-2 border-[#7030a0] border-t-transparent rounded-full animate-spin" />
-                                ) : (
-                                  <LogOut size={13} />
+                            {!r.time_out || !r.eval_id ? (
+                              <div className="flex items-center justify-center gap-2">
+                                {!r.time_out && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleManualTimeOut(r);
+                                    }}
+                                    disabled={timingOutId === r.id}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap bg-violet-50 hover:bg-[#7030a0] text-[#7030a0] hover:text-white border border-violet-200/60 transition-all shadow-sm active:scale-95 disabled:opacity-50"
+                                    title="Record visitor departure now"
+                                  >
+                                    {timingOutId === r.id ? (
+                                      <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                                    ) : (
+                                      <LogOut size={13} />
+                                    )}
+                                    <span>Time Out</span>
+                                  </button>
                                 )}
-                                <span>Time Out</span>
-                              </button>
+                                {!r.eval_id && (() => {
+                                  const visitorEmail = resolveVisitorEmail(r);
+                                  const isSending = sendingEvalId === r.id;
+                                  const wasSent = sentEvalIds.has(r.id);
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleSendEvaluationLink(r);
+                                      }}
+                                      disabled={isSending || !visitorEmail || !r.code}
+                                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all shadow-sm active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
+                                        wasSent
+                                          ? 'bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border-emerald-200/70'
+                                          : 'bg-indigo-50 hover:bg-[#7030a0] text-[#7030a0] hover:text-white border-indigo-200/60'
+                                      }`}
+                                      title={
+                                        !visitorEmail
+                                          ? 'No email address registered for this visitor'
+                                          : `Send evaluation form link (Code: ${r.code}) to ${visitorEmail}`
+                                      }
+                                    >
+                                      {isSending ? (
+                                        <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                                      ) : wasSent ? (
+                                        <CheckCircle2 size={13} />
+                                      ) : (
+                                        <Send size={13} />
+                                      )}
+                                      <span>{isSending ? 'Sending...' : wasSent ? 'Resend Eval' : 'Send Evaluation'}</span>
+                                    </button>
+                                  );
+                                })()}
+                              </div>
                             ) : (
                               <span className="text-[11px] font-semibold text-slate-400 italic">Completed</span>
                             )}

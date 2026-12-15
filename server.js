@@ -203,6 +203,119 @@ app.post('/api/send-email', async (req, res) => {
   }
 });
 
+app.post('/api/send-evaluation-email', async (req, res) => {
+  const { email, code, parentName, serviceAvailed, evaluationUrl } = req.body;
+
+  if (!email || !code) {
+    return res.status(400).json({ error: 'Email and visitor code are required' });
+  }
+
+  const name = parentName || 'Valued Visitor';
+  const serviceLabel = serviceAvailed && String(serviceAvailed).trim() ? String(serviceAvailed).trim() : 'GAD Innovation Hub Facility';
+  const fallbackBase = (process.env.FRONTEND_URL || process.env.PUBLIC_APP_URL || 'http://localhost:5173').replace(/\/$/, '');
+  const evalLink =
+    evaluationUrl && typeof evaluationUrl === 'string' && evaluationUrl.trim()
+      ? evaluationUrl.trim()
+      : `${fallbackBase}/feedback?code=${encodeURIComponent(String(code).trim())}`;
+
+  try {
+    const mailOptions = {
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to: email,
+      subject: `Service Evaluation Survey – GAD Innovation Hub [Code: ${code}]`,
+      text: `Hello ${name},\n\nThank you for visiting the DOST Ilocos Region GAD Innovation Hub (${serviceLabel}).\n\nWe would love to hear your feedback! Click the link below to open the Service Evaluation Survey with your Visitor Code (${code}) already verified:\n\n${evalLink}\n\nVerified Visitor Code: ${code}\nService Availed: ${serviceLabel}\n\nYour honest insights help us continue improving our facilities and services for women and children.\n\nBest regards,\nDOST Ilocos Region Innovation Hub for GAD`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8"/>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+        </head>
+        <body style="margin: 0; padding: 24px 10px; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #334155; line-height: 1.5;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" align="center" style="max-width: 540px; margin: 0 auto; background-color: #ffffff; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.06);">
+            
+            <!-- Header banner -->
+            <tr>
+              <td style="background: linear-gradient(135deg, #7030a0 0%, #4a1d6d 100%); padding: 30px 24px; text-align: center; color: #ffffff;">
+                <h1 style="margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 0.5px;">Service Evaluation Survey</h1>
+                <p style="margin: 6px 0 0; font-size: 13px; color: #e9d5ff; font-weight: 500;">DOST Ilocos Region • GAD Innovation Hub</p>
+              </td>
+            </tr>
+
+            <!-- Main Greeting & Description -->
+            <tr>
+              <td style="padding: 28px 28px 16px 28px; text-align: center;">
+                <p style="margin: 0 0 10px; font-size: 16px; color: #1e293b;">Hello <strong>${name}</strong>,</p>
+                <p style="margin: 0 0 16px; font-size: 14px; color: #475569; line-height: 1.6;">
+                  Thank you for visiting the DOST Ilocos Region GAD Innovation Hub and availing of <strong>${serviceLabel}</strong>. Please take a moment to share your feedback using the button below—your Visitor Code is already verified in the link.
+                </p>
+              </td>
+            </tr>
+
+            <!-- Verified Code & CTA Box -->
+            <tr>
+              <td style="padding: 0 28px 24px 28px;" align="center">
+                <div style="max-width: 400px; background-color: #faf5ff; border: 2px dashed #d8b4fe; border-radius: 20px; padding: 24px 20px; text-align: center;">
+                  <span style="display: inline-block; background-color: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; border-radius: 999px; padding: 4px 12px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 12px;">
+                    ✓ Verified Visitor Code
+                  </span>
+
+                  <div style="font-size: 34px; font-weight: 900; color: #7030a0; letter-spacing: 3px; line-height: 1.2; margin-bottom: 6px;">
+                    ${code}
+                  </div>
+
+                  <p style="margin: 0 0 20px; font-size: 12px; font-weight: 600; color: #64748b;">
+                    No need to enter your code manually—just open the form below:
+                  </p>
+
+                  <a href="${evalLink}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(135deg, #7c3aed 0%, #7030a0 100%); color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 800; padding: 14px 28px; border-radius: 14px; box-shadow: 0 6px 16px rgba(112, 48, 160, 0.25);">
+                    Complete Evaluation Form →
+                  </a>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Fallback Link Notice -->
+            <tr>
+              <td style="padding: 0 28px 24px 28px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 18px;">
+                  <tr>
+                    <td>
+                      <p style="margin: 0 0 4px; font-size: 12px; font-weight: 800; color: #334155;">
+                        Direct Evaluation Link:
+                      </p>
+                      <p style="margin: 0; font-size: 11px; color: #7030a0; word-break: break-all; line-height: 1.5;">
+                        <a href="${evalLink}" target="_blank" rel="noopener noreferrer" style="color: #7030a0; text-decoration: underline;">${evalLink}</a>
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Footer -->
+            <tr>
+              <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px 24px; text-align: center; color: #94a3b8; font-size: 11px;">
+                <p style="margin: 0 0 4px; font-weight: 600; color: #64748b;">DOST Ilocos Region Innovation Hub for GAD</p>
+                <p style="margin: 0;">Department of Science and Technology, Regional Office No. 1, DMMMSU-MLUC Campus, City of San Fernando, La Union</p>
+              </td>
+            </tr>
+
+          </table>
+        </body>
+        </html>
+      `
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Evaluation email sent successfully:', info.messageId);
+    return res.status(200).json({ success: true, messageId: info.messageId });
+  } catch (error) {
+    console.error('Error sending evaluation email:', error);
+    return res.status(500).json({ error: 'Failed to send evaluation email', details: error.message });
+  }
+});
+
 app.listen(port, () => {
   console.log(`Email service listening at http://localhost:${port}`);
 });

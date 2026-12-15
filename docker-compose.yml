@@ -19,7 +19,7 @@ services:
     working_dir: /app
     volumes:
       - .:/app
-    command: sh -c "npm install --production && node server.js"
+    command: sh -c "npm install --production && node --watch server.js"
     ports:
       - "3003:3003"
     environment:
